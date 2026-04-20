@@ -1,0 +1,19 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/schooldelivery?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root       # 你的数据库账号
+    password: 123456      # 你的数据库密码
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.school.delivery.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+logging:
+  level:
+    com.school.delivery: debug

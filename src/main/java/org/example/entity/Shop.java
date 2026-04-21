@@ -1,11 +1,15 @@
 package org.example.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+
 @Data
+@TableName("shop")
 public class Shop {
-    private Long id;         // 店铺ID
-    private String name;     // 店铺名称
-    private String logo;     // 店铺LOGO
-    private Double lng;      // 店铺经度
-    private Double lat;      // 店铺纬度
-    private Integer status;  // 状态（1-营业 2-歇业）
+    private Long id;
+    private String name;
+    private String logo;
+    private Double lng;
+    private Double lat;
+    private Integer status;
 }

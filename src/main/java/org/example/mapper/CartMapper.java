@@ -4,7 +4,9 @@ import org.apache.ibatis.annotations.*;
 import java.util.List;
 
 public interface CartMapper {
-    @Insert("insert into cart(user_id,food_id,shop_id,num) values(#{userId},#{foodId},#{shopId},#{num})")
+
+    // 🔥 把 food_id 改成 goods_id
+    @Insert("insert into cart(user_id, goods_id, shop_id, num) values(#{userId},#{goodsId},#{shopId},#{num})")
     int insert(Cart cart);
 
     @Select("select * from cart where user_id=#{userId}")
@@ -13,7 +15,6 @@ public interface CartMapper {
     @Delete("delete from cart where user_id=#{userId}")
     void clearByUserId(Long userId);
 
-    //删除购物车单条记录
     @Delete("delete from cart where id=#{id}")
     int deleteById(Long id);
 }

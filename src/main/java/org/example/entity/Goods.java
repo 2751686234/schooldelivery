@@ -9,7 +9,8 @@ import lombok.Data;
 @TableName("goods")
 public class Goods {
     @TableId(type = IdType.AUTO)
-    private Integer id;
+    private Long id;
+    private Long shopId;    // 🔥 商店ID（绑定用）
     private String name;
     private Double price;
     private Integer stock;

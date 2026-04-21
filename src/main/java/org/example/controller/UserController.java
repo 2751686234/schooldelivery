@@ -26,7 +26,7 @@ public class UserController {
         return Result.success();
     }
 
-    // ==================== 只新增这一个方法，不改动任何原有代码 ====================
+
     @PostMapping("/update")
     public Result update(@RequestBody User user) {
         userService.updateById(user);

@@ -17,4 +17,7 @@ public interface CartMapper {
 
     @Delete("delete from cart where id=#{id}")
     int deleteById(Long id);
+
+    @Delete("delete from cart where user_id=#{userId} and shop_id != #{shopId}")
+    void clearOtherShop(Long userId, Long shopId);
 }

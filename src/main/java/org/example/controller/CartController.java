@@ -23,10 +23,13 @@ public class CartController {
     @PostMapping("/add")
     public Result add(@RequestBody Cart cart) {
         try {
-            // 🔥 这里校验改成 goodsId
             if (cart.getUserId() == null || cart.getGoodsId() == null || cart.getNum() == null || cart.getNum() <= 0) {
                 return Result.error("参数错误：用户ID、商品ID、数量不能为空且数量大于0");
             }
+
+            // 🔥 核心：加入前，清空购物车里其他店铺的商品
+            cartMapper.clearOtherShop(cart.getUserId(), cart.getShopId());
+
             cartMapper.insert(cart);
             return Result.success();
         } catch (Exception e) {

@@ -1,10 +1,8 @@
 package org.example.mapper;
 
+import org.apache.ibatis.annotations.*;
 import org.example.entity.User;
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
-import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 import java.util.Map;
 
@@ -96,4 +94,11 @@ public interface UserMapper {
             "ORDER BY sales DESC " +
             "LIMIT 10")
     List<Map<String, Object>> selectGoodsSalesRank(Long shopId);
+    // ====================== 【管理员 - 删除用户】 ======================
+    @Delete("delete from user where id=#{id}")
+    void deleteById(@Param("id") Long id);
+    // 只更新用户状态，不会影响其他字段
+    @Update("UPDATE `user` SET status=#{status} WHERE id=#{id}")
+    void updateUserStatus(@Param("id") Long id, @Param("status") Integer status);
+
 }

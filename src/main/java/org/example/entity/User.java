@@ -19,4 +19,5 @@ public class User {
     private LocalDateTime createTime;   // 创建时间
     private Integer orderCount;  // 下单次数
     private Double totalSpend;   // 累计消费金额
+    private Integer status; // 0禁用 1正常
 }

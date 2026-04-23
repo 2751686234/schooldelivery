@@ -100,5 +100,10 @@ public interface UserMapper {
     // 只更新用户状态，不会影响其他字段
     @Update("UPDATE `user` SET status=#{status} WHERE id=#{id}")
     void updateUserStatus(@Param("id") Long id, @Param("status") Integer status);
-
+    // 管理员统计：总用户数
+    @Select("SELECT COUNT(*) FROM user")
+    int countAll();
+    // 管理员统计：总商家数（role=2）
+    @Select("SELECT COUNT(*) FROM user WHERE role=2")
+    int countShop();
 }

@@ -2,6 +2,7 @@ package org.example.controller;
 import org.example.entity.User;
 import org.example.mapper.UserMapper;
 import org.example.service.UserService;
+import org.example.util.LogUtil;
 import org.example.util.Result;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,7 +59,7 @@ public class UserController {
             // 新密码加密存储
             String encodedNewPwd = userService.encodePassword(newPwd);
             userMapper.updatePwd(id, encodedNewPwd);
-
+            LogUtil.log(id, user.getUsername(), "操作日志", "修改密码成功");
             return Result.success("密码修改成功");
 
         } catch (Exception e) {

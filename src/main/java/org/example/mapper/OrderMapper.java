@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Update;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 public interface OrderMapper {
 
@@ -147,4 +148,33 @@ public interface OrderMapper {
             @Param("orderNo") String orderNo,
             @Param("status") Integer status
     );
+    // 平台财务管理
+    // 按日期范围统计：总订单数 + 总营业额
+    @Select("SELECT COUNT(*) AS orderCount, IFNULL(SUM(total_price), 0) AS totalAmount " +
+            "FROM `order` " +
+            "WHERE status = 4 " +
+            "AND create_time BETWEEN #{start} AND #{end}")
+    Map<String, Object> adminFinanceStatistic(
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
+
+    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` WHERE status=4 AND DATE(create_time)=CURDATE()")
+    BigDecimal adminTodayAmount();
+    // 管理员统计：本月营业额
+    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` WHERE status=4 AND YEAR(create_time)=YEAR(NOW()) AND MONTH(create_time)=MONTH(NOW())")
+    BigDecimal adminMonthAmount();
+    // 管理员统计：总订单数
+    @Select("SELECT COUNT(*) FROM `order`")
+    int countAll();
+
+    @Select("SELECT DATE(create_time) AS date, " +
+            "COUNT(*) AS orderCount, " +
+            "IFNULL(SUM(total_price), 0) AS sales " +
+            "FROM `order` " +
+            "WHERE status=4 " +
+            "AND create_time >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) " +
+            "GROUP BY DATE(create_time) " +
+            "ORDER BY date ASC")
+    List<Map<String, Object>> admin7DayTrend();
 }

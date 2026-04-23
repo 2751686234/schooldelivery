@@ -1,9 +1,9 @@
 package org.example.controller;
 
 import org.example.entity.Cart;
-import org.example.entity.Goods;       // 改成 Goods
+import org.example.entity.Goods;
 import org.example.mapper.CartMapper;
-import org.example.mapper.GoodsMapper; // 改成 GoodsMapper
+import org.example.mapper.GoodsMapper;
 import org.example.util.Result;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,7 +17,7 @@ public class CartController {
     CartMapper cartMapper;
 
     @Resource
-    GoodsMapper goodsMapper; // 改成 GoodsMapper
+    GoodsMapper goodsMapper;
 
     // 添加购物车
     @PostMapping("/add")
@@ -27,10 +27,17 @@ public class CartController {
                 return Result.error("参数错误：用户ID、商品ID、数量不能为空且数量大于0");
             }
 
-            // 🔥 核心：加入前，清空购物车里其他店铺的商品
+            // 清空其他店铺商品
             cartMapper.clearOtherShop(cart.getUserId(), cart.getShopId());
+            Cart exist = cartMapper.getByUserAndGoods(cart.getUserId(), cart.getGoodsId());
+            if (exist != null) {
+                // 叠加数量
+                cartMapper.addNum(exist.getId(), cart.getNum());
+            } else {
+                // 新增
+                cartMapper.insert(cart);
+            }
 
-            cartMapper.insert(cart);
             return Result.success();
         } catch (Exception e) {
             return Result.error("添加购物车失败：" + e.getMessage());
@@ -46,7 +53,6 @@ public class CartController {
             }
             List<Cart> cartList = cartMapper.listByUserId(userId);
             for (Cart cart : cartList) {
-                // 🔥 换成 Goods
                 Goods goods = goodsMapper.selectById(cart.getGoodsId());
                 if (goods != null) {
                     cart.setFoodName(goods.getName());

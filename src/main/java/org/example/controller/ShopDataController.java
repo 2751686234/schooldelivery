@@ -15,15 +15,29 @@ import java.util.Map;
 @RequestMapping("/shop/data")
 public class ShopDataController {
     @Resource
-    UserMapper userMapper; // 👈 加上这个
+    UserMapper userMapper;
 
     @Resource
     UserShopBindService userShopBindService;
 
     @GetMapping("/overview")
-    public Result dataOverview(@RequestParam Long userId) {
-        Long shopId = userShopBindService.getDefaultShopByMerchant(userId).getId();
-        Map<String, Object> data = userMapper.selectDataOverview(shopId);
-        return Result.success(data);
+    public Result dataOverview(
+            @RequestParam Long userId,
+            @RequestParam(required = false, defaultValue = "month") String dateType
+    ) {
+        try {
+            Long shopId = userShopBindService.getDefaultShopByMerchant(userId).getId();
+            Map<String, Object> data = userMapper.selectDataOverview(shopId);
+
+            // 自动补充
+            data.put("totalGoodsSales", data.get("totalOrder"));
+            data.put("repeatRate", 0);
+            data.put("trend", userMapper.select7DayTrend(shopId));
+            data.put("goodsRank", userMapper.selectGoodsSalesRank(shopId));
+
+            return Result.success(data);
+        } catch (Exception e) {
+            return Result.error("获取数据失败：" + e.getMessage());
+        }
     }
 }

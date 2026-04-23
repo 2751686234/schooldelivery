@@ -21,9 +21,12 @@ public class ShopUserController {
     UserShopBindService userShopBindService;
 
     @GetMapping("/list")
-    public Result list(@RequestParam Long userId) {
+    public Result list(
+            @RequestParam Long userId,
+            @RequestParam(required = false, defaultValue = "") String keyword
+    ) {
         Long shopId = userShopBindService.getDefaultShopByMerchant(userId).getId();
-        List<User> list = userMapper.selectShopCustomerList(shopId);
+        List<User> list = userMapper.selectShopCustomerList(shopId, keyword);
         return Result.success(list);
     }
 }

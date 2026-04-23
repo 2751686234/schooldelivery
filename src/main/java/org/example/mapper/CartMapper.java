@@ -5,7 +5,6 @@ import java.util.List;
 
 public interface CartMapper {
 
-    // 🔥 把 food_id 改成 goods_id
     @Insert("insert into cart(user_id, goods_id, shop_id, num) values(#{userId},#{goodsId},#{shopId},#{num})")
     int insert(Cart cart);
 
@@ -20,4 +19,10 @@ public interface CartMapper {
 
     @Delete("delete from cart where user_id=#{userId} and shop_id != #{shopId}")
     void clearOtherShop(Long userId, Long shopId);
+
+    @Select("select * from cart where user_id=#{userId} and goods_id=#{goodsId}")
+    Cart getByUserAndGoods(@Param("userId") Long userId, @Param("goodsId") Long goodsId);
+
+    @Update("update cart set num = num + #{num} where id=#{id}")
+    void addNum(@Param("id") Long id, @Param("num") Integer num);
 }

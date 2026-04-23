@@ -4,6 +4,7 @@ import org.example.entity.User;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
+import org.apache.ibatis.annotations.Param;
 import java.util.List;
 import java.util.Map;
 
@@ -21,13 +22,19 @@ public interface UserMapper {
     @Update("update user set name=#{name}, phone=#{phone}, address=#{address} where id=#{id}")
     void updateById(User user);
 
-    // ====================== 【客户管理】 ======================
+    // ====================== 【客户管理 - 支持搜索】 ======================
     @Select("SELECT u.*, " +
-            "IFNULL(us.order_count,0) AS orderCount, " +
-            "IFNULL(us.total_spend,0) AS totalSpend " +
-            "FROM user u " +
-            "LEFT JOIN user_stats us ON u.id = us.user_id")
-    List<User> selectShopCustomerList(Long shopId);
+            "COUNT(o.id) AS orderCount, " +
+            "IFNULL(SUM(o.total_price), 0) AS totalSpend " +
+            "FROM `user` u " +
+            "JOIN `order` o ON u.id = o.user_id " +
+            "WHERE o.shop_id = #{shopId} " +
+            "AND (u.name LIKE CONCAT('%', #{keyword}, '%') OR u.phone LIKE CONCAT('%', #{keyword}, '%')) " +
+            "GROUP BY u.id")
+    List<User> selectShopCustomerList(
+            @Param("shopId") Long shopId,
+            @Param("keyword") String keyword
+    );
 
     // ====================== 【财务概览】 ======================
     @Select("SELECT " +
@@ -44,6 +51,33 @@ public interface UserMapper {
             "IFNULL(SUM(o.total_price),0) AS totalSales, " +
             "IFNULL(COUNT(DISTINCT o.user_id),0) AS totalUser, " +
             "IFNULL(AVG(o.total_price),0) AS averagePrice " +
-            "FROM `order` o WHERE o.shop_id=#{shopId}")
+            "FROM `order` o WHERE o.shop_id=#{shopId} AND o.status=4")
     Map<String, Object> selectDataOverview(Long shopId);
+
+    // ====================== 【近7日销量趋势】 ======================
+    @Select("SELECT DATE(create_time) AS date, " +
+            "COUNT(*) AS orderCount, " +
+            "IFNULL(SUM(total_price), 0) AS sales " +
+            "FROM `order` " +
+            "WHERE shop_id=#{shopId} " +
+            "AND create_time >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) " +
+            "AND status=4 " +
+            "GROUP BY DATE(create_time) " +
+            "ORDER BY date ASC")
+    List<Map<String, Object>> select7DayTrend(Long shopId);
+
+    // ====================== 【商品销量排行】 ======================
+    @Select("SELECT " +
+            "g.name, " +
+            "COUNT(o.id) AS sales, " +
+            "IFNULL(SUM(o.total_price), 0) AS income, " +
+            "ROUND(COUNT(o.id)*100/(SELECT COUNT(*) FROM `order` WHERE shop_id=#{shopId} AND status=4), 1) AS ratio " +
+            "FROM `order` o " +
+            "LEFT JOIN goods g ON o.shop_id = g.shop_id " +  // 🔥 这里修复了！
+            "WHERE o.shop_id=#{shopId} " +
+            "AND o.status=4 " +
+            "GROUP BY g.id, g.name " +
+            "ORDER BY sales DESC " +
+            "LIMIT 10")
+    List<Map<String, Object>> selectGoodsSalesRank(Long shopId);
 }

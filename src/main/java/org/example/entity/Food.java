@@ -7,7 +7,6 @@ public class Food {
     private Long shopId;     // 店铺ID
     private String name;     // 菜品名称
     private BigDecimal price;// 菜品价格
-    private Integer stock;   // 库存
     private String pic;      // 菜品图片
     private Integer status;  // 状态（1-上架 2-下架）
 }

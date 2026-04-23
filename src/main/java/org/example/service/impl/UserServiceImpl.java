@@ -17,26 +17,32 @@ public class UserServiceImpl implements UserService {
     public User login(String username, String password) {
         User user = userMapper.getByUsername(username);
         if (user == null) return null;
-        // 匹配明文密码 + 加密密码
         return BCryptUtil.match(password, user.getPassword()) ? user : null;
     }
 
     @Override
     public void register(User user) {
-        // 密码加密
         if (user.getPassword() != null) {
             user.setPassword(BCryptUtil.encode(user.getPassword()));
         }
-        // 默认角色：学生
         if (user.getRole() == null) {
             user.setRole(1);
         }
         userMapper.insert(user);
     }
 
-
     @Override
     public void updateById(User user) {
         userMapper.updateById(user);
+    }
+
+    @Override
+    public String encodePassword(String password) {
+        return BCryptUtil.encode(password);
+    }
+
+    @Override
+    public boolean checkPassword(String rawPassword, String encodedPassword) {
+        return BCryptUtil.match(rawPassword, encodedPassword);
     }
 }

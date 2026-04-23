@@ -59,6 +59,7 @@ public class ShopFinanceController {
 
             return Result.success(map);
         } catch (Exception e) {
+            e.printStackTrace();
             return Result.error("获取财务数据失败");
         }
     }
@@ -75,9 +76,15 @@ public class ShopFinanceController {
                 return Result.error("未绑定店铺");
             }
             Long shopId = shop.getId();
-            List<Order> list = orderMapper.listByShopId(shopId);
+            List<Order> list;
+            if (startDate != null && endDate != null) {
+                list = orderMapper.getFinanceListByDate(shopId, startDate, endDate);
+            } else {
+                list = orderMapper.getFinanceListAll(shopId);
+            }
             return Result.success(list);
         } catch (Exception e) {
+            e.printStackTrace();
             return Result.error("获取财务明细失败");
         }
     }

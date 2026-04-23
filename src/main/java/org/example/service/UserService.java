@@ -10,4 +10,6 @@ public interface UserService {
  * @param user 包含更新后用户信息的User对象，其中ID用于确定要更新的记录
  */
     void updateById(User user);
+    String encodePassword(String password);
+    boolean checkPassword(String rawPassword, String encodedPassword);
 }

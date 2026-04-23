@@ -29,15 +29,16 @@ public class ShopDataController {
             Long shopId = userShopBindService.getDefaultShopByMerchant(userId).getId();
             Map<String, Object> data = userMapper.selectDataOverview(shopId);
 
-            // 自动补充
+            // 商品销量 = 订单总数
             data.put("totalGoodsSales", data.get("totalOrder"));
-            data.put("repeatRate", 0);
+
+            // 图表 + 排行
             data.put("trend", userMapper.select7DayTrend(shopId));
             data.put("goodsRank", userMapper.selectGoodsSalesRank(shopId));
 
             return Result.success(data);
         } catch (Exception e) {
-            return Result.error("获取数据失败：" + e.getMessage());
+            return Result.error("获取数据失败");
         }
     }
 }

@@ -35,7 +35,7 @@ public interface OrderMapper {
     @Update("update `order` set user_deleted=1 where id=#{orderId}")
     void userDelete(Long orderId);
 
-    // 统计时间段内已完成订单收入
+    // 时间段收入统计
     @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` " +
             "WHERE shop_id=#{shopId} " +
             "AND create_time BETWEEN #{start} AND #{end} " +
@@ -44,7 +44,7 @@ public interface OrderMapper {
                                @Param("start") LocalDateTime start,
                                @Param("end") LocalDateTime end);
 
-    // 统计时间段内订单数量
+    // 时间段订单数统计
     @Select("SELECT COUNT(*) FROM `order` " +
             "WHERE shop_id=#{shopId} " +
             "AND create_time BETWEEN #{start} AND #{end} " +
@@ -52,4 +52,27 @@ public interface OrderMapper {
     Integer getOrderCountByDate(@Param("shopId") Long shopId,
                                 @Param("start") LocalDateTime start,
                                 @Param("end") LocalDateTime end);
+
+    // 按日期范围查询已完成财务明细
+    @Select("SELECT o.*, u.name, u.phone " +
+            "FROM `order` o " +
+            "LEFT JOIN `user` u ON o.user_id = u.id " +
+            "WHERE o.shop_id=#{shopId} " +
+            "AND DATE(o.create_time) BETWEEN #{startDate} AND #{endDate} " +
+            "AND o.status=4 " +
+            "ORDER BY o.create_time DESC")
+    List<Order> getFinanceListByDate(
+            @Param("shopId") Long shopId,
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate
+    );
+
+    // 查询店铺全部已完成订单
+    @Select("SELECT o.*, u.name, u.phone " +
+            "FROM `order` o " +
+            "LEFT JOIN `user` u ON o.user_id = u.id " +
+            "WHERE o.shop_id=#{shopId} " +
+            "AND o.status=4 " +
+            "ORDER BY o.create_time DESC")
+    List<Order> getFinanceListAll(@Param("shopId") Long shopId);
 }

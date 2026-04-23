@@ -22,6 +22,14 @@ public interface UserMapper {
     @Update("update user set name=#{name}, phone=#{phone}, address=#{address} where id=#{id}")
     void updateById(User user);
 
+    // ====================== 【根据ID查询用户】 ======================
+    @Select("select * from user where id=#{id}")
+    User getById(@Param("id") Long id);
+
+    // ====================== 【修改密码】 ======================
+    @Update("update user set password=#{newPwd} where id=#{id}")
+    void updatePwd(@Param("id") Long id, @Param("newPwd") String newPwd);
+
     // ====================== 【客户管理 - 支持搜索】 ======================
     @Select("SELECT u.*, " +
             "COUNT(o.id) AS orderCount, " +
@@ -45,13 +53,21 @@ public interface UserMapper {
             "FROM `order` o WHERE o.shop_id=#{shopId} AND o.status IN (2,3,4)")
     Map<String, Object> selectFinanceOverview(Long shopId);
 
-    // ====================== 【数据概览】 ======================
+    // ====================== 【数据概览 - 含复购率】 ======================
     @Select("SELECT " +
-            "IFNULL(COUNT(o.id),0) AS totalOrder, " +
-            "IFNULL(SUM(o.total_price),0) AS totalSales, " +
-            "IFNULL(COUNT(DISTINCT o.user_id),0) AS totalUser, " +
-            "IFNULL(AVG(o.total_price),0) AS averagePrice " +
-            "FROM `order` o WHERE o.shop_id=#{shopId} AND o.status=4")
+            "IFNULL(COUNT(o.id), 0) AS totalOrder, " +
+            "IFNULL(SUM(o.total_price), 0) AS totalSales, " +
+            "IFNULL(COUNT(DISTINCT o.user_id), 0) AS totalUser, " +
+            "IFNULL(AVG(o.total_price), 0) AS averagePrice, " +
+            "IFNULL( " +
+            "   (SELECT COUNT(*) FROM ( " +
+            "       SELECT user_id FROM `order` " +
+            "       WHERE shop_id=#{shopId} AND status=4 " +
+            "       GROUP BY user_id HAVING COUNT(*) >= 2 " +
+            "   ) AS temp) / COUNT(DISTINCT o.user_id) * 100 " +
+            ", 0) AS repeatRate " +
+            "FROM `order` o " +
+            "WHERE o.shop_id=#{shopId} AND o.status=4")
     Map<String, Object> selectDataOverview(Long shopId);
 
     // ====================== 【近7日销量趋势】 ======================
@@ -73,7 +89,7 @@ public interface UserMapper {
             "IFNULL(SUM(o.total_price), 0) AS income, " +
             "ROUND(COUNT(o.id)*100/(SELECT COUNT(*) FROM `order` WHERE shop_id=#{shopId} AND status=4), 1) AS ratio " +
             "FROM `order` o " +
-            "LEFT JOIN goods g ON o.shop_id = g.shop_id " +  // 🔥 这里修复了！
+            "LEFT JOIN goods g ON o.shop_id = g.shop_id " +
             "WHERE o.shop_id=#{shopId} " +
             "AND o.status=4 " +
             "GROUP BY g.id, g.name " +

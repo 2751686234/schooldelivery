@@ -1,0 +1,246 @@
+CREATE TABLE `cart` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '购物车ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `goods_id` bigint NOT NULL COMMENT '商品ID（替换原food_id）',
+  `shop_id` bigint NOT NULL COMMENT '商店ID',
+  `num` int DEFAULT '1' COMMENT '数量',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_goods` (`user_id`,`goods_id`),
+  KEY `goods_id` (`goods_id`),
+  KEY `shop_id` (`shop_id`),
+  CONSTRAINT `cart_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `cart_ibfk_2` FOREIGN KEY (`goods_id`) REFERENCES `goods` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `cart_ibfk_3` FOREIGN KEY (`shop_id`) REFERENCES `shop` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='购物车表';
+
+
+CREATE TABLE `coupon` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `shop_id` bigint DEFAULT NULL,
+  `name` varchar(50) DEFAULT NULL,
+  `type` varchar(20) DEFAULT NULL,
+  `value` decimal(10,2) DEFAULT NULL,
+  `count` int DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+CREATE TABLE `delivery` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '配送ID',
+  `order_id` bigint NOT NULL COMMENT '订单ID',
+  `delivery_user_id` bigint DEFAULT NULL COMMENT '配送员ID',
+  `lng` double DEFAULT NULL COMMENT '配送员经度',
+  `lat` double DEFAULT NULL COMMENT '配送员纬度',
+  `status` int DEFAULT '1' COMMENT '1-待配送 2-配送中 3-已送达',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='配送定位表';
+
+
+
+CREATE TABLE `discount` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `shop_id` bigint DEFAULT NULL,
+  `name` varchar(50) DEFAULT NULL,
+  `condition_price` decimal(10,2) DEFAULT NULL,
+  `discount` decimal(10,2) DEFAULT NULL,
+  `status` int DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+CREATE TABLE `evaluate` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '评价ID',
+  `order_id` bigint NOT NULL COMMENT '订单ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `shop_id` bigint NOT NULL COMMENT '商家ID',
+  `score` int DEFAULT NULL COMMENT '1-5分',
+  `content` varchar(500) DEFAULT NULL COMMENT '评价内容',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='评价表';
+
+
+
+CREATE TABLE `goods` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '商品ID',
+  `shop_id` bigint NOT NULL COMMENT '商店ID（强绑定）',
+  `name` varchar(100) NOT NULL COMMENT '商品名称',
+  `price` decimal(10,2) NOT NULL COMMENT '商品价格',
+  `stock` int DEFAULT '999' COMMENT '库存',
+  `status` int DEFAULT '1' COMMENT '1-上架 0-下架',
+  `img` varchar(255) DEFAULT NULL COMMENT '商品图片',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_shop_id` (`shop_id`),
+  CONSTRAINT `goods_ibfk_1` FOREIGN KEY (`shop_id`) REFERENCES `shop` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品表';
+
+
+
+CREATE TABLE `log` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '日志ID',
+  `username` varchar(50) DEFAULT NULL COMMENT '操作人账号',
+  `content` varchar(255) DEFAULT NULL COMMENT '操作内容',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='操作日志表';
+
+
+
+CREATE TABLE `notice` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `title` varchar(100) NOT NULL COMMENT '标题',
+  `image` varchar(255) DEFAULT NULL COMMENT '图片',
+  `content` text COMMENT '详情内容',
+  `type` int NOT NULL COMMENT '1轮播 2公告 3活动',
+  `status` int NOT NULL DEFAULT '1' COMMENT '1显示 0隐藏',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+
+CREATE TABLE `order` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '订单ID',
+  `order_no` varchar(64) NOT NULL COMMENT '订单编号',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `shop_id` bigint NOT NULL COMMENT '商家ID',
+  `username` varchar(50) DEFAULT NULL COMMENT '用户名',
+  `shop_name` varchar(100) DEFAULT NULL COMMENT '商家名称',
+  `total_price` decimal(10,2) NOT NULL COMMENT '总价',
+  `address` varchar(255) NOT NULL COMMENT '收货地址',
+  `status` int DEFAULT '1' COMMENT '1-待接单 2-已接单 3-配送中 4-已完成 5-已取消',
+  `phone` varchar(20) DEFAULT NULL COMMENT '联系电话',
+  `user_lng` double DEFAULT NULL COMMENT '用户经度',
+  `user_lat` double DEFAULT NULL COMMENT '用户纬度',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '下单时间',
+  `accept_time` datetime DEFAULT NULL COMMENT '接单时间',
+  `finish_time` datetime DEFAULT NULL COMMENT '完成/取消时间',
+  `user_deleted` tinyint DEFAULT '0' COMMENT '用户是否删除：0否 1是',
+  `rider_id` bigint DEFAULT NULL COMMENT '外卖员id',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `order_no` (`order_no`)
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单表';
+
+
+CREATE TABLE `order_item` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '订单项ID',
+  `order_id` bigint NOT NULL COMMENT '订单ID',
+  `goods_id` bigint NOT NULL COMMENT '商品ID',
+  `goods_name` varchar(100) NOT NULL COMMENT '商品名称（冗余，避免商品删除后订单无数据）',
+  `price` decimal(10,2) NOT NULL COMMENT '商品单价',
+  `num` int NOT NULL COMMENT '购买数量',
+  `subtotal` decimal(10,2) NOT NULL COMMENT '小计（price*num）',
+  PRIMARY KEY (`id`),
+  KEY `order_id` (`order_id`),
+  KEY `goods_id` (`goods_id`),
+  CONSTRAINT `order_item_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `order` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `order_item_ibfk_2` FOREIGN KEY (`goods_id`) REFERENCES `goods` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单项表';
+
+
+
+
+CREATE TABLE `shop` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '商家ID',
+  `user_id` bigint NOT NULL COMMENT '关联的商家用户ID（user表id）',
+  `name` varchar(100) NOT NULL COMMENT '商家名称',
+  `logo` varchar(255) DEFAULT NULL COMMENT '商家Logo',
+  `lng` double DEFAULT NULL COMMENT '高德经度',
+  `lat` double DEFAULT NULL COMMENT '高德纬度',
+  `status` int DEFAULT '1' COMMENT '1-营业 0-停业',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '入驻时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商家表';
+
+
+
+CREATE TABLE `shop_setting` (
+  `shop_id` bigint NOT NULL,
+  `name` varchar(50) DEFAULT NULL,
+  `phone` varchar(20) DEFAULT NULL,
+  `address` varchar(255) DEFAULT NULL,
+  `business_time` varchar(100) DEFAULT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `start_price` decimal(10,2) DEFAULT NULL,
+  `delivery_fee` decimal(10,2) DEFAULT NULL,
+  `delivery_range` varchar(50) DEFAULT NULL,
+  `auto_accept` int DEFAULT NULL,
+  `avatar` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`shop_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+
+CREATE TABLE `sys_config` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `platform_name` varchar(100) DEFAULT '校园外卖平台',
+  `logo` varchar(500) DEFAULT '',
+  `service_phone` varchar(20) DEFAULT '400-123-8888',
+  `platform_rate` int DEFAULT '15',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统配置表';
+
+
+
+
+CREATE TABLE `sys_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint DEFAULT NULL,
+  `username` varchar(50) DEFAULT NULL,
+  `type` varchar(30) DEFAULT '' COMMENT '登录/操作/数据',
+  `content` varchar(500) DEFAULT NULL,
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统日志';
+
+
+
+CREATE TABLE `user` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '用户ID',
+  `username` varchar(50) NOT NULL COMMENT '账号',
+  `password` varchar(100) NOT NULL COMMENT '密码',
+  `name` varchar(50) DEFAULT NULL COMMENT '姓名',
+  `phone` varchar(20) DEFAULT NULL COMMENT '手机号',
+  `address` varchar(255) DEFAULT NULL COMMENT '默认地址',
+  `role` int NOT NULL COMMENT '角色：1-学生 2-商家 3-配送员 4-管理员',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `status` int NOT NULL DEFAULT '1' COMMENT '0禁用 1正常',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`)
+) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户表';
+
+
+
+
+CREATE TABLE `user_shop_bind` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '绑定ID',
+  `user_id` bigint NOT NULL COMMENT '商家用户ID（role=2）',
+  `shop_id` bigint NOT NULL COMMENT '商店ID',
+  `is_default` tinyint DEFAULT '1' COMMENT '是否默认商店（1-是 0-否）',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '绑定时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_shop` (`user_id`,`shop_id`),
+  KEY `shop_id` (`shop_id`),
+  CONSTRAINT `user_shop_bind_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `user_shop_bind_ibfk_2` FOREIGN KEY (`shop_id`) REFERENCES `shop` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商家-商店绑定表';
+
+
+
+
+CREATE TABLE `user_stats` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint DEFAULT NULL,
+  `order_count` int DEFAULT '0',
+  `total_spend` decimal(10,2) DEFAULT '0.00',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

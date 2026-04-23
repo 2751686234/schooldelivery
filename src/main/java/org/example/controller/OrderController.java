@@ -53,27 +53,16 @@ public class OrderController {
         }
     }
 
-    // ==============================
-    // 🔥 【只改这里】查询店铺订单
-    // ==============================
+    // 查询商家订单
     @GetMapping("/shop/list")
     public Result shopList(Long userId) {
-        try {
-            if (userId == null) {
-                return Result.error("用户ID不能为空");
-            }
-
-            // 🔥 通过 userId 获取商家的店铺ID
-            Shop shop = userShopBindService.getDefaultShopByMerchant(userId);
-            if (shop == null) {
-                return Result.error("商家未绑定店铺");
-            }
-
-            // 继续使用你原来的逻辑查询订单
-            return Result.success(orderMapper.listByShopId(shop.getId()));
-        } catch (Exception e) {
-            return Result.error("查询店铺订单失败：" + e.getMessage());
+        // 1. 根据商家userId → 查到他绑定的 shopId
+        Shop shop = userShopBindService.getDefaultShopByMerchant(userId);
+        if (shop == null) {
+            return Result.error("商家未绑定店铺");
         }
+        // 2. 根据 shopId 查询所有订单
+        return Result.success(orderMapper.listByShopId(shop.getId()));
     }
 
     // 取餐

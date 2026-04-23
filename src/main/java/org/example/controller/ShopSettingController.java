@@ -54,8 +54,13 @@ public class ShopSettingController {
             Long userId = Long.parseLong(data.get("userId").toString());
             Long shopId = userShopBindService.getDefaultShopByMerchant(userId).getId();
 
+            //处理 avatar，只存相对路径
+            String avatar = str(data.get("avatar"));
+            if (avatar.startsWith("http://localhost:8080")) {
+                avatar = avatar.replace("http://localhost:8080", "");
+            }
+
             try (Connection conn = dataSource.getConnection()) {
-                // 1. 保存到 shop_setting 表（原有逻辑不变）
                 String sqlSetting = "REPLACE INTO shop_setting(shop_id,name,phone,address,business_time,description," +
                         "start_price,delivery_fee,delivery_range,auto_accept,avatar) VALUES(?,?,?,?,?,?,?,?,?,?,?)";
                 PreparedStatement psSetting = conn.prepareStatement(sqlSetting);
@@ -73,14 +78,14 @@ public class ShopSettingController {
                 if ("undefined".equals(autoAcceptStr)) autoAcceptStr = "0";
                 psSetting.setInt(10, Integer.parseInt(autoAcceptStr));
 
-                psSetting.setString(11, str(data.get("avatar")));
+                psSetting.setString(11, avatar); // 这里存处理后的相对路径
                 psSetting.executeUpdate();
 
-                // 2. 同步更新 shop 表的 logo 字段（关键！）
+                // 同步更新 shop 表的 logo
                 String sqlShop = "UPDATE shop SET name = ?, logo = ? WHERE id = ?";
                 PreparedStatement psShop = conn.prepareStatement(sqlShop);
                 psShop.setString(1, str(data.get("name")));
-                psShop.setString(2, str(data.get("avatar")));
+                psShop.setString(2, avatar);
                 psShop.setLong(3, shopId);
                 psShop.executeUpdate();
 

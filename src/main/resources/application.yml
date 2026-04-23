@@ -2,6 +2,9 @@ server:
   port: 8080
 
 spring:
+  web:
+    resources:
+      static-locations: classpath:/static/
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/schooldelivery?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai

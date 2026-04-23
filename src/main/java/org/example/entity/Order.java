@@ -19,4 +19,5 @@ public class Order {
     private String name;        // 客户姓名（商家订单页用）
     private String phone;       // 客户电话（商家订单页用）
     private LocalDateTime createTime; // 下单时间
+    private Long riderId; // 外卖员id
 }

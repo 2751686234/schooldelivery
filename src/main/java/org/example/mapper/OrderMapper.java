@@ -75,4 +75,42 @@ public interface OrderMapper {
             "AND o.status=4 " +
             "ORDER BY o.create_time DESC")
     List<Order> getFinanceListAll(@Param("shopId") Long shopId);
+
+
+    // ====================== 外卖员专用 ======================
+
+    // 查询所有待接单（status=1）+ 关联商家、用户名
+    @Select("SELECT o.*, s.name AS shopName, u.name AS name, u.address " +
+            "FROM `order` o " +
+            "LEFT JOIN shop s ON o.shop_id = s.id " +
+            "LEFT JOIN `user` u ON o.user_id = u.id " +
+            "WHERE o.status = 1")
+    List<Order> listRiderWaitOrders();
+
+    // 接单：更新状态为2 + 绑定外卖员ID
+    @Update("UPDATE `order` SET status=2, rider_id=#{riderId} WHERE id=#{orderId}")
+    int riderTakeOrder(@Param("orderId") Long orderId, @Param("riderId") Long riderId);
+    // 今日接单数
+    @Select("SELECT COUNT(*) FROM `order` WHERE rider_id = #{riderId} AND DATE(create_time) = CURDATE() AND status >= 2")
+    int countTodayOrders(@Param("riderId") Long riderId);
+
+    // 累计接单数
+    @Select("SELECT COUNT(*) FROM `order` WHERE rider_id = #{riderId} AND status >= 2")
+    int countTotalOrders(@Param("riderId") Long riderId);
+
+    // 今日收入
+    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` WHERE rider_id = #{riderId} AND DATE(create_time) = CURDATE() AND status = 4")
+    BigDecimal sumTodayIncome(@Param("riderId") Long riderId);
+
+    // 累计收入
+    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` WHERE rider_id = #{riderId} AND status = 4")
+    BigDecimal sumTotalIncome(@Param("riderId") Long riderId);
+    //骑手的订单
+    @Select("SELECT o.*, s.name AS shopName, u.name, u.address " +
+            "FROM `order` o " +
+            "LEFT JOIN shop s ON o.shop_id = s.id " +
+            "LEFT JOIN `user` u ON o.user_id = u.id " +
+            "WHERE o.rider_id = #{riderId} " +
+            "ORDER BY o.create_time DESC")
+    List<Order> listMyRiderOrders(@Param("riderId") Long riderId);
 }

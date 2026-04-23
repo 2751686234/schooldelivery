@@ -12,4 +12,8 @@ public class Shop {
     private Double lng;
     private Double lat;
     private Integer status;
+    private Long userId;
+    private String merchantUsername;
+    private String merchantName;
+    private String merchantPhone;
 }

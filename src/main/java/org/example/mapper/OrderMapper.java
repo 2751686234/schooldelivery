@@ -113,4 +113,38 @@ public interface OrderMapper {
             "WHERE o.rider_id = #{riderId} " +
             "ORDER BY o.create_time DESC")
     List<Order> listMyRiderOrders(@Param("riderId") Long riderId);
+    //管理员全平台订单查询
+    // ====================== 你自己的可用SQL → 管理员订单 ======================
+    @Select("<script>"
+            + "SELECT "
+            + "o.id, "
+            + "o.order_no, "
+            + "o.user_id, "
+            + "o.shop_id, "
+            + "o.total_price, "
+            + "o.address, "
+            + "o.status, "
+            + "o.create_time, "
+            + "o.accept_time, "
+            + "o.finish_time, "
+            + "u.name AS username, "
+            + "u.phone AS phone, "
+            + "s.name AS shopName "
+            + "FROM `order` o "
+            + "LEFT JOIN shop s ON o.shop_id = s.id "
+            + "LEFT JOIN user u ON o.user_id = u.id "
+            + "<where>"
+            + "   <if test='orderNo != null and orderNo != \"\"'>"
+            + "       AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')"
+            + "   </if>"
+            + "   <if test='status != null'>"
+            + "       AND o.status = #{status}"
+            + "   </if>"
+            + "</where>"
+            + "ORDER BY o.create_time DESC"
+            + "</script>")
+    List<Order> adminListOrders(
+            @Param("orderNo") String orderNo,
+            @Param("status") Integer status
+    );
 }

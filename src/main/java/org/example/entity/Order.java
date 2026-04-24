@@ -20,4 +20,4 @@ public class Order {
     private String phone;       // 客户电话（商家订单页用）：用户位置的纬度坐标
     private LocalDateTime createTime; // 下单时间：用于用户端显示
     private Long riderId; // 外卖员id：商家端显示的客户账号
-}：商家端显示的客户姓名
+}

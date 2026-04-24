@@ -15,12 +15,16 @@ import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * 管理员财务控制器
+ * 处理管理员端的财务相关请求
+ */
 @RestController
 @RequestMapping("/admin/finance")
 public class AdminFinanceController {
 
     @Resource
-    private OrderMapper orderMapper;
+    private OrderMapper orderMapper;  // 订单数据访问层，用于处理订单相关的数据库操作
 
     // 平台概况：今日、本月、总营收
     @GetMapping("/overview")

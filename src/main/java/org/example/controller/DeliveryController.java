@@ -5,6 +5,10 @@ import org.example.util.Result;
 import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import java.util.List;
+/**
+ * 配送控制器类
+ * 处理配送相关的HTTP请求
+ */
 @RestController
 @RequestMapping("/delivery")
 public class DeliveryController {

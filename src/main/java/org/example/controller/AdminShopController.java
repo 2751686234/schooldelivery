@@ -8,12 +8,16 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import java.util.List;
 
+/**
+ * 管理端店铺控制器
+ * 提供店铺的列表查询、新增编辑、营业状态更新和删除等功能
+ */
 @RestController
 @RequestMapping("/admin/shop")
 public class AdminShopController {
 
     @Resource
-    private ShopMapper shopMapper;
+    private ShopMapper shopMapper;  // 注入ShopMapper，用于数据库操作
 
     // 列表 + 搜索
     @GetMapping("/list")

@@ -115,7 +115,6 @@ public interface OrderMapper {
             "ORDER BY o.create_time DESC")
     List<Order> listMyRiderOrders(@Param("riderId") Long riderId);
     //管理员全平台订单查询
-    // ====================== 你自己的可用SQL → 管理员订单 ======================
     @Select("<script>"
             + "SELECT "
             + "o.id, "

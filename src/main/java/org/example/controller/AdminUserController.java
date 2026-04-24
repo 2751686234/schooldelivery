@@ -10,12 +10,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 管理员用户控制器
+ * 提供用户管理相关的API接口，包括用户列表查询、用户删除、状态更新和用户信息编辑等功能
+ */
 @RestController
 @RequestMapping("/admin/user")
 public class AdminUserController {
 
     @Resource
-    private UserMapper userMapper;
+    private UserMapper userMapper; // 用户数据访问层，用于与数据库进行交互
 
     // 用户列表 + 搜索
     @GetMapping("/list")

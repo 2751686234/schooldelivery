@@ -14,15 +14,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 管理端商品控制器
+ * 提供商品列表查询、上下架和删除功能
+ */
 @RestController
 @RequestMapping("/admin/goods")
 public class AdminGoodsController {
 
     @Resource
-    GoodsMapper goodsMapper;
+    GoodsMapper goodsMapper;  // 商品数据访问对象
 
     @Resource
-    ShopMapper shopMapper;
+    ShopMapper shopMapper;   // 店铺数据访问对象
 
     // 列表 + 搜索
     @GetMapping("/list")

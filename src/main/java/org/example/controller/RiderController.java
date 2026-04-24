@@ -11,12 +11,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 骑手控制器类，处理与骑手相关的HTTP请求
+ */
 @RestController
 @RequestMapping("/rider")
 public class RiderController {
 
     @Resource
-    OrderMapper orderMapper;
+    OrderMapper orderMapper; // 订单数据访问对象
 
     // 1. 获取所有可接订单（status=1）
     @GetMapping("/waitOrders")

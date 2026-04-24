@@ -12,16 +12,20 @@ import javax.annotation.Resource;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * 管理员数据控制器
+ * 提供平台数据统计和分析相关的接口
+ */
 @RestController
 @RequestMapping("/admin/data")
 public class AdminDataController {
 
     @Resource
-    private UserMapper userMapper;
+    private UserMapper userMapper;    // 用户数据访问对象
     @Resource
-    private OrderMapper orderMapper;
+    private OrderMapper orderMapper;  // 订单数据访问对象
     @Resource
-    private GoodsMapper goodsMapper;
+    private GoodsMapper goodsMapper;  // 商品数据访问对象
 
     // 平台数据总览
     @GetMapping("/dashboard")

@@ -8,6 +8,10 @@ import org.apache.ibatis.annotations.Mapper;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * GoodsMapper 接口，继承 BaseMapper<Goods>
+ * 用于处理商品相关的数据库操作
+ */
 @Mapper
 public interface GoodsMapper extends BaseMapper<Goods> {
 

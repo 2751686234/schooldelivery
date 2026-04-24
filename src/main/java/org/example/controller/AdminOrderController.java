@@ -11,12 +11,16 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.annotation.Resource;
 import java.util.List;
 
+/**
+ * 管理员订单控制器
+ * 提供管理员对订单的查询功能
+ */
 @RestController
 @RequestMapping("/admin/order")
 public class AdminOrderController {
 
     @Resource
-    private OrderMapper orderMapper;
+    private OrderMapper orderMapper; // 注入订单数据访问层
 
     // 全平台订单列表（管理员）
     @GetMapping("/list")

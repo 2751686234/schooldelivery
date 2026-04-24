@@ -6,6 +6,10 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import java.util.List;
 
+/**
+ * 店铺控制器，处理店铺相关的HTTP请求
+ * 提供店铺的查询、添加和状态修改等功能
+ */
 @RestController
 @RequestMapping("/shop")
 public class ShopController {

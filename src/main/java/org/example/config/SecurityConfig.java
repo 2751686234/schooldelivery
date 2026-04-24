@@ -8,6 +8,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+/**
+ * Spring Security配置类
+ * 用于配置应用程序的安全设置，包括认证和授权规则
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {

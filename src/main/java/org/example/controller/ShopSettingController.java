@@ -48,10 +48,17 @@ public class ShopSettingController {
         return Result.success(new HashMap<>());
     }
 
+/**
+ * 保存店铺设置信息的接口方法
+ * @param data 包含店铺设置信息的Map集合
+ * @return 返回操作结果，成功或失败
+ */
     @PostMapping("/save")
     public Result save(@RequestBody Map<String, Object> data) {
         try {
+        // 从请求数据中获取用户ID并转换为Long类型
             Long userId = Long.parseLong(data.get("userId").toString());
+        // 根据用户ID获取其默认店铺ID
             Long shopId = userShopBindService.getDefaultShopByMerchant(userId).getId();
 
             //处理 avatar，只存相对路径

@@ -6,11 +6,15 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import java.util.List;
 
+/**
+ * 菜品控制器
+ * 提供菜品的增删改查等RESTful API接口
+ */
 @RestController
 @RequestMapping("/food")
 public class FoodController {
     @Resource
-    FoodMapper foodMapper;
+    FoodMapper foodMapper; // 菜品数据访问层对象
 
     // 查询店铺菜品
     @GetMapping("/list")

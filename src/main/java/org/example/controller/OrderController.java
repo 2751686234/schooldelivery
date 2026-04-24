@@ -102,12 +102,21 @@ public class OrderController {
         }
     }
 
+/**
+ * 查询待取餐订单接口
+ * 该接口用于获取所有状态为待取餐的订单信息
+ *
+ * @return 返回操作结果，包含待取餐订单列表或错误信息
+ */
     // 查询待取餐订单
     @GetMapping("/waitTake")
     public Result waitTake() {
         try {
+        // 调用orderMapper的listWaitTake方法获取待取餐订单列表
+        // 并将结果封装到Result.success中返回
             return Result.success(orderMapper.listWaitTake());
         } catch (Exception e) {
+        // 捕获异常并返回错误信息
             return Result.error("查询待取餐订单失败：" + e.getMessage());
         }
     }

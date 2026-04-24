@@ -13,12 +13,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 商家营销活动控制器
+ * 提供优惠券和满减活动的管理功能，包括增删改查等操作
+ */
 @RestController
 @RequestMapping("/shop/marketing")
 public class ShopMarketingController {
 
+    // 用户店铺绑定服务，用于获取用户默认店铺信息
     @Resource
     private UserShopBindService userShopBindService;
+    // 数据源，用于数据库连接操作
     @Autowired
     private DataSource dataSource;
 

@@ -32,9 +32,17 @@ public class UserController {
         return Result.success();
     }
 
+/**
+ * 更新用户信息的接口方法
+ * @PostMapping("/update") 表示这是一个POST请求，访问路径为/update
+ * @param user 通过@RequestBody注解接收前端传来的JSON格式的用户对象
+ * @return 返回一个Result对象，包含操作成功的信息
+ */
     @PostMapping("/update")
     public Result update(@RequestBody User user) {
+    // 调用userService的updateById方法更新用户信息
         userService.updateById(user);
+    // 返回操作成功的结果信息
         return Result.success("修改成功");
     }
 

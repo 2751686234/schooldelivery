@@ -10,12 +10,18 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import java.util.List;
 
+/**
+ * 购物车控制器
+ * 提供购物车的增删查功能
+ */
 @RestController
 @RequestMapping("/cart")
 public class CartController {
+    // 注入购物车数据访问层
     @Resource
     CartMapper cartMapper;
 
+    // 注入商品数据访问层
     @Resource
     GoodsMapper goodsMapper;
 

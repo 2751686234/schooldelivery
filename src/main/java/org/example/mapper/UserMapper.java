@@ -93,7 +93,24 @@ public interface UserMapper {
             "IFNULL(COUNT(CASE WHEN MONTH(o.create_time)=MONTH(NOW()) THEN o.id ELSE NULL END),0) AS monthOrder " +
             "FROM `order` o WHERE o.shop_id=#{shopId} AND o.status IN (2,3,4)")
     Map<String, Object> selectFinanceOverview(Long shopId);
-
+    // ====================== 【按时间范围统计数据概览】 ======================
+    @Select("SELECT " +
+            "IFNULL(COUNT(o.id), 0) AS totalOrder, " +
+            "IFNULL(SUM(o.total_price), 0) AS totalSales, " +
+            "IFNULL(COUNT(DISTINCT o.user_id), 0) AS totalUser, " +
+            "IFNULL(AVG(o.total_price), 0) AS averagePrice, " +
+            "IFNULL( " +
+            "   (SELECT COUNT(*) FROM ( " +
+            "       SELECT user_id FROM `order` " +
+            "       WHERE shop_id=#{shopId} AND status=4 " +
+            "       AND create_time BETWEEN #{startTime} AND #{endTime} " +
+            "       GROUP BY user_id HAVING COUNT(*) >= 2 " +
+            "   ) AS temp) / NULLIF(COUNT(DISTINCT o.user_id), 0) * 100 " +
+            ", 0) AS repeatRate " +
+            "FROM `order` o " +
+            "WHERE o.shop_id=#{shopId} AND o.status=4 " +
+            "AND o.create_time BETWEEN #{startTime} AND #{endTime}")
+    Map<String, Object> selectDataOverviewByDate(Map<String, Object> params);
     // ====================== 【数据概览 - 含复购率】 ======================
     /**
      * 查询店铺数据概览（含复购率）

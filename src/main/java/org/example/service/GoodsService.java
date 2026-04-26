@@ -6,5 +6,6 @@ import java.util.List;
 
 public interface GoodsService extends IService<Goods> {
     List<Goods> getGoodsByShopId(Long shopId);
+    List<Goods> getGoodsByShopIdAndName(Long shopId, String name, String sortProp, String sortOrder);
     boolean checkGoodsShop(Long goodsId, Long shopId);
 }

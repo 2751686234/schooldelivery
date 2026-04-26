@@ -1,4 +1,6 @@
 package org.example.controller;
+
+import org.example.entity.Cart;
 import org.example.entity.Order;
 import org.example.entity.Shop;
 import org.example.mapper.CartMapper;
@@ -6,22 +8,24 @@ import org.example.mapper.OrderMapper;
 import org.example.service.UserShopBindService;
 import org.example.util.Result;
 import org.springframework.web.bind.annotation.*;
+
 import javax.annotation.Resource;
+import java.util.List;
 import java.util.UUID;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/order")
 public class OrderController {
     @Resource
     OrderMapper orderMapper;
+
     @Resource
     CartMapper cartMapper;
 
     @Resource
     private UserShopBindService userShopBindService;
 
-    // 创建订单
+    //创建订单
     @PostMapping("/create")
     public Result create(@RequestBody Order order) {
         try {
@@ -29,14 +33,54 @@ public class OrderController {
                     order.getTotalPrice() == null || order.getAddress() == null) {
                 return Result.error("参数错误：用户ID、店铺ID、总价、收货地址不能为空");
             }
+
+            // 1. 自动赋值下单人手机号到订单
+            String userPhone = orderMapper.getUserPhoneByUserId(order.getUserId());
+            order.setPhone(userPhone);
+
+            // 2. 构建订单基础信息
             order.setOrderNo(UUID.randomUUID().toString().replace("-",""));
             order.setStatus(1);
+            // 插入订单主表
             orderMapper.insert(order);
+
+            // 3. 查询当前用户购物车所有商品
+            List<Cart> cartList = cartMapper.listByUserId(order.getUserId());
+            // 4. 循环写入 订单商品明细表，绑定order.id
+            for (Cart cart : cartList) {
+                orderMapper.insertOrderGoods(
+                        order.getId(),
+                        cart.getGoodsId(),
+                        cart.getFoodName(),
+                        cart.getNum(),
+                        cart.getPrice()
+                );
+            }
+
+            // 5. 清空当前用户购物车
             cartMapper.clearByUserId(order.getUserId());
+
             return Result.success(order.getOrderNo());
         } catch (Exception e) {
+            e.printStackTrace();
             return Result.error("创建订单失败：" + e.getMessage());
         }
+    }
+
+    /**
+     * 根据订单ID 查询该订单的商品明细
+     */
+    @GetMapping("/goods/detail")
+    public Result getOrderGoodsDetail(@RequestParam Long orderId){
+        return Result.success(orderMapper.getOrderGoodsByOrderId(orderId));
+    }
+
+    /**
+     * 查询订单商家+骑手信息
+     */
+    @GetMapping("/extra/info")
+    public Result getOrderExtraInfo(@RequestParam Long orderId) {
+        return Result.success(orderMapper.getOrderExtraInfo(orderId));
     }
 
     // 查询用户订单（自动过滤用户已删除的）
@@ -54,7 +98,7 @@ public class OrderController {
 
     // 用户删除自己的订单（仅隐藏）
     @PostMapping("/user/delete")
-    public Result userDelete(@RequestBody Map<String, Object> map) {
+    public Result userDelete(@RequestBody java.util.Map<String, Object> map) {
         try {
             Long orderId = Long.valueOf(map.get("orderId").toString());
             orderMapper.userDelete(orderId);
@@ -64,7 +108,7 @@ public class OrderController {
         }
     }
 
-    // 查询商家订单（不受用户删除影响，仍然能看到全部）
+    // 查询商家订单
     @GetMapping("/shop/list")
     public Result shopList(Long userId) {
         Shop shop = userShopBindService.getDefaultShopByMerchant(userId);
@@ -102,21 +146,12 @@ public class OrderController {
         }
     }
 
-/**
- * 查询待取餐订单接口
- * 该接口用于获取所有状态为待取餐的订单信息
- *
- * @return 返回操作结果，包含待取餐订单列表或错误信息
- */
     // 查询待取餐订单
     @GetMapping("/waitTake")
     public Result waitTake() {
         try {
-        // 调用orderMapper的listWaitTake方法获取待取餐订单列表
-        // 并将结果封装到Result.success中返回
             return Result.success(orderMapper.listWaitTake());
         } catch (Exception e) {
-        // 捕获异常并返回错误信息
             return Result.error("查询待取餐订单失败：" + e.getMessage());
         }
     }

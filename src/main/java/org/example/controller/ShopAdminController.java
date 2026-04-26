@@ -9,6 +9,10 @@ import org.springframework.web.bind.annotation.*;
 import javax.annotation.Resource;
 import java.util.List;
 
+/**
+ * 商家商品管理控制器
+ * 提供商品列表、新增、修改、删除和上下架等功能的API接口
+ */
 @RestController
 @RequestMapping("/goods")
 public class ShopAdminController {
@@ -20,14 +24,19 @@ public class ShopAdminController {
     private UserShopBindService userShopBindService;
 
     // ==============================
-    /// 商品列表（前端传 userId）
+    /// 商品列表（支持模糊搜索）
     // ==============================
     @GetMapping("/list")
-    public Result list(@RequestParam Long userId) {
+    public Result list(
+            @RequestParam Long userId,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String sortProp,
+            @RequestParam(required = false) String sortOrder
+    ) {
         Shop shop = userShopBindService.getDefaultShopByMerchant(userId);
         if (shop == null) return Result.error("未绑定店铺");
 
-        List<Goods> list = goodsService.getGoodsByShopId(shop.getId());
+        List<Goods> list = goodsService.getGoodsByShopIdAndName(shop.getId(), name, sortProp, sortOrder);
         return Result.success(list);
     }
 
@@ -39,7 +48,7 @@ public class ShopAdminController {
         Shop shop = userShopBindService.getDefaultShopByMerchant(userId);
         if (shop == null) return Result.error("未绑定店铺");
 
-        goods.setShopId(shop.getId()); // 自动绑定
+        goods.setShopId(shop.getId());
         goodsService.save(goods);
         return Result.success();
     }

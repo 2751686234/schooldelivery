@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
  * 评价实体类
  * 用于存储订单评价相关信息
  */
-@Data  // Lombok注解，自动生成getter、setter、toString等方法
+@Data
 public class Evaluate {
     private Long id;          // 评价ID
     private Long orderId;     // 订单ID

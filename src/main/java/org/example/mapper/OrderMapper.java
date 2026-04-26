@@ -11,7 +11,8 @@ import java.util.Map;
 
 public interface OrderMapper {
 
-    @Insert("insert into `order`(order_no,user_id,shop_id,total_price,address,status,user_lng,user_lat,create_time) values(#{orderNo},#{userId},#{shopId},#{totalPrice},#{address},#{status},#{userLng},#{userLat},now())")
+    @Insert("insert into `order`(order_no,user_id,shop_id,total_price,address,status,user_lng,user_lat,phone,create_time) " +
+            "values(#{orderNo},#{userId},#{shopId},#{totalPrice},#{address},#{status},#{userLng},#{userLat},#{phone},now())")
     int insert(Order order);
 
     @Select("SELECT o.*, s.name AS shopName FROM `order` o LEFT JOIN shop s ON o.shop_id = s.id WHERE o.user_id=#{userId} AND o.user_deleted=0 ORDER BY o.create_time DESC")
@@ -54,8 +55,17 @@ public interface OrderMapper {
                                 @Param("start") LocalDateTime start,
                                 @Param("end") LocalDateTime end);
 
-    // 按日期范围查询已完成财务明细
-    @Select("SELECT o.*, u.name, u.phone " +
+    // 全部财务订单（带姓名+电话）
+    @Select("SELECT o.*, u.name AS name, u.phone AS phone " +
+            "FROM `order` o " +
+            "LEFT JOIN `user` u ON o.user_id = u.id " +
+            "WHERE o.shop_id=#{shopId} " +
+            "AND o.status=4 " +
+            "ORDER BY o.create_time DESC")
+    List<Order> getFinanceListAll(@Param("shopId") Long shopId);
+
+    // 按日期范围查询（带姓名+电话）
+    @Select("SELECT o.*, u.name AS name, u.phone AS phone " +
             "FROM `order` o " +
             "LEFT JOIN `user` u ON o.user_id = u.id " +
             "WHERE o.shop_id=#{shopId} " +
@@ -68,17 +78,8 @@ public interface OrderMapper {
             @Param("endDate") String endDate
     );
 
-    // 查询店铺全部已完成订单
-    @Select("SELECT o.*, u.name, u.phone " +
-            "FROM `order` o " +
-            "LEFT JOIN `user` u ON o.user_id = u.id " +
-            "WHERE o.shop_id=#{shopId} " +
-            "AND o.status=4 " +
-            "ORDER BY o.create_time DESC")
-    List<Order> getFinanceListAll(@Param("shopId") Long shopId);
 
-
-    // ====================== 外卖员专用 ======================
+    // 外卖员专用
 
     // 查询所有待接单（status=1）+ 关联商家、用户名
     @Select("SELECT o.*, s.name AS shopName, u.name AS name, u.address " +
@@ -176,4 +177,43 @@ public interface OrderMapper {
             "GROUP BY DATE(create_time) " +
             "ORDER BY date ASC")
     List<Map<String, Object>> admin7DayTrend();
+
+    /**
+     * 根据用户ID查询手机号
+     */
+    @Select("SELECT phone FROM `user` WHERE id = #{userId}")
+    String getUserPhoneByUserId(@Param("userId") Long userId);
+
+    /**
+     * 新增订单商品明细
+     */
+    @Insert("INSERT INTO order_goods(order_id,goods_id,goods_name,num,price) " +
+            "VALUES(#{orderId},#{goodsId},#{goodsName},#{num},#{price})")
+    void insertOrderGoods(
+            @Param("orderId") Long orderId,
+            @Param("goodsId") Long goodsId,
+            @Param("goodsName") String goodsName,
+            @Param("num") Integer num,
+            @Param("price") Double price
+    );
+
+    /**
+     * 根据订单ID查询该订单所有商品明细（核心：后续查单个订单商品）
+     */
+    @Select("SELECT * FROM order_goods WHERE order_id = #{orderId}")
+    List<Map<String,Object>> getOrderGoodsByOrderId(@Param("orderId") Long orderId);
+
+    //订单详情：查询商家+骑手信息
+    // 订单详情：商家绑定用户电话 + 骑手姓名电话
+    @Select("SELECT " +
+            "merchant.phone AS shopPhone, " +
+            "ru.name AS riderName, " +
+            "ru.phone AS riderPhone " +
+            "FROM `order` o " +
+            "LEFT JOIN shop s ON o.shop_id = s.id " +
+            "LEFT JOIN user_shop_bind usb ON s.id = usb.shop_id " +
+            "LEFT JOIN `user` merchant ON usb.user_id = merchant.id " +
+            "LEFT JOIN `user` ru ON o.rider_id = ru.id " +
+            "WHERE o.id = #{orderId}")
+    Map<String, Object> getOrderExtraInfo(@Param("orderId") Long orderId);
 }

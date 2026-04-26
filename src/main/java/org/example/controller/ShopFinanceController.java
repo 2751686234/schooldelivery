@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -107,6 +109,78 @@ public class ShopFinanceController {
         } catch (Exception e) {
             e.printStackTrace();
             return Result.error("获取财务明细失败");
+        }
+    }
+
+    // 导出Excel报表
+    @GetMapping("/export")
+    public void export(
+            @RequestParam Long userId,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            HttpServletResponse response
+    ) {
+        try {
+            Shop shop = userShopBindService.getDefaultShopByMerchant(userId);
+            if (shop == null) {
+                return;
+            }
+            Long shopId = shop.getId();
+
+            // 1. 获取要导出的订单数据
+            List<Order> list;
+            if (startDate != null && endDate != null) {
+                list = orderMapper.getFinanceListByDate(shopId, startDate, endDate);
+            } else {
+                list = orderMapper.getFinanceListAll(shopId);
+            }
+
+            // 2. 设置CSV下载响应头
+            response.setContentType("text/csv;charset=utf-8");
+            response.setCharacterEncoding("utf-8");
+            String fileName = URLEncoder.encode("商家财务报表_" + System.currentTimeMillis(), "UTF-8");
+            response.setHeader("Content-Disposition", "attachment;filename=" + fileName + ".csv");
+
+            // 3. 输出表头（带BOM解决中文乱码）
+            StringBuilder sb = new StringBuilder();
+            // UTF-8 BOM，解决Excel打开中文乱码问题
+            sb.append("\uFEFF");
+            sb.append("订单号,客户姓名,联系电话,订单金额,订单状态,下单时间\n");
+
+            // 4. 遍历数据输出
+            for (Order o : list) {
+                String statusText = "";
+                switch (o.getStatus()) {
+                    case 1: statusText = "待接单"; break;
+                    case 2: statusText = "已接单"; break;
+                    case 3: statusText = "配送中"; break;
+                    case 4: statusText = "已完成"; break;
+                    case 5: statusText = "已取消"; break;
+                    default: statusText = "未知";
+                }
+
+                String phone = o.getPhone() == null ? "" : "\"" + o.getPhone() + "\"";
+
+                String createTime = "";
+                if (o.getCreateTime() != null) {
+                    createTime = o.getCreateTime().toString().replace("T", " ");
+                }
+
+                sb.append(o.getOrderNo() == null ? "" : o.getOrderNo()).append(",")
+                        .append(o.getName() == null ? "" : o.getName()).append(",")
+                        .append(phone).append(",")
+                        .append(o.getTotalPrice() == null ? "0" : o.getTotalPrice()).append(",")
+                        .append(statusText).append(",")
+                        .append(createTime).append("\n");
+            }
+
+            // 5. 写出数据
+            response.getWriter().write(sb.toString());
+            response.getWriter().flush();
+            response.getWriter().close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 }

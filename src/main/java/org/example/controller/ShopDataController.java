@@ -9,49 +9,67 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
+import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 商店数据控制器
- * 提供商店相关的数据统计和查询接口
- */
 @RestController
 @RequestMapping("/shop/data")
 public class ShopDataController {
-    // 注入用户数据访问层
+
     @Resource
     UserMapper userMapper;
 
-    // 注入用户商店绑定服务
     @Resource
     UserShopBindService userShopBindService;
 
-    /**
-     * 获取商店数据概览
-     * @param userId 用户ID
-     * @param dateType 日期类型，默认为"month"
-     * @return 返回包含商店各类统计数据的Result对象
-     */
     @GetMapping("/overview")
     public Result dataOverview(
             @RequestParam Long userId,
             @RequestParam(required = false, defaultValue = "month") String dateType
     ) {
         try {
-            // 获取用户默认的商店ID
             Long shopId = userShopBindService.getDefaultShopByMerchant(userId).getId();
-            // 查询商店基本数据概览
-            Map<String, Object> data = userMapper.selectDataOverview(shopId);
 
-            // 商品销量 = 订单总数
+            // ===================== 时间范围筛选 =====================
+            LocalDateTime now = LocalDateTime.now();
+            LocalDate today = LocalDate.now();
+            LocalDateTime startTime = null;
+
+            switch (dateType) {
+                case "today":
+                    startTime = today.atStartOfDay();
+                    break;
+                case "week":
+                    startTime = today.with(java.time.DayOfWeek.MONDAY).atStartOfDay();
+                    break;
+                case "month":
+                    startTime = today.with(TemporalAdjusters.firstDayOfMonth()).atStartOfDay();
+                    break;
+                case "year":
+                    startTime = today.with(TemporalAdjusters.firstDayOfYear()).atStartOfDay();
+                    break;
+                default:
+                    startTime = today.with(TemporalAdjusters.firstDayOfMonth()).atStartOfDay();
+            }
+
+            Map<String, Object> params = new HashMap<>();
+            params.put("shopId", shopId);
+            params.put("startTime", startTime);
+            params.put("endTime", now);
+
+            // 调用带时间范围的统计
+            Map<String, Object> data = userMapper.selectDataOverviewByDate(params);
+
             data.put("totalGoodsSales", data.get("totalOrder"));
-
-            // 图表 + 排行
             data.put("trend", userMapper.select7DayTrend(shopId));
             data.put("goodsRank", userMapper.selectGoodsSalesRank(shopId));
 
             return Result.success(data);
         } catch (Exception e) {
+            e.printStackTrace();
             return Result.error("获取数据失败");
         }
     }

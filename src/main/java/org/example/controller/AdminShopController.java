@@ -20,6 +20,7 @@ public class AdminShopController {
     private ShopMapper shopMapper;  // 注入ShopMapper，用于数据库操作
 
     // 列表 + 搜索
+
     @GetMapping("/list")
     public Result list(@RequestParam(required = false) String key) {
         List<Shop> list;

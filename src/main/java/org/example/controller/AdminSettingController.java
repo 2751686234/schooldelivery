@@ -24,7 +24,6 @@ public class AdminSettingController {
     @Resource
     private UserMapper userMapper;  // 用户数据访问对象，用于数据库操作
 
-    // 你的项目就是这个加密器！！！
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();  // BCrypt密码加密器，用于密码加密和验证
 
     /**

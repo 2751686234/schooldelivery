@@ -21,7 +21,7 @@ public class RiderController {
     @Resource
     OrderMapper orderMapper; // 订单数据访问对象
 
-    // 1. 获取所有可接订单（status=1）
+    // 1. 获取所有可接订单
     @GetMapping("/waitOrders")
     public Result waitOrders() {
         List<Order> list = orderMapper.listRiderWaitOrders();

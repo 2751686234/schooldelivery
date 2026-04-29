@@ -150,30 +150,22 @@ public interface UserMapper {
             "ORDER BY date ASC")
     List<Map<String, Object>> select7DayTrend(Long shopId);
 
-    // ====================== 【商品销量排行】 ======================
-    /**
-     * 查询商品销量排行
-     * @param shopId 店铺ID
-     * @return 商品销量排行列表
-     */
+    // 商品销量排行
     @Select("SELECT " +
             "g.name, " +
-            "COUNT(o.id) AS sales, " +
-            "IFNULL(SUM(o.total_price), 0) AS income, " +
-            "ROUND(COUNT(o.id)*100/(SELECT COUNT(*) FROM `order` WHERE shop_id=#{shopId} AND status=4), 1) AS ratio " +
-            "FROM `order` o " +
-            "LEFT JOIN goods g ON o.shop_id = g.shop_id " +
-            "WHERE o.shop_id=#{shopId} " +
-            "AND o.status=4 " +
+            "IFNULL(SUM(og.num), 0) AS sales, " +
+            "IFNULL(SUM(og.num * og.price), 0) AS income, " +
+            "ROUND(IFNULL(SUM(og.num), 0) * 100.0 / NULLIF((SELECT SUM(num) FROM order_goods og2 " +
+            "   JOIN `order` o2 ON og2.order_id = o2.id WHERE o2.shop_id=#{shopId} AND o2.status=4), 0), 1) AS ratio " +
+            "FROM order_goods og " +
+            "JOIN goods g ON og.goods_id = g.id " +
+            "JOIN `order` o ON og.order_id = o.id " +
+            "WHERE o.shop_id = #{shopId} AND o.status = 4 " +
             "GROUP BY g.id, g.name " +
             "ORDER BY sales DESC " +
             "LIMIT 10")
     List<Map<String, Object>> selectGoodsSalesRank(Long shopId);
-    // ====================== 【管理员 - 删除用户】 ======================
-    /**
-     * 根据ID删除用户
-     * @param id 用户ID
-     */
+    //管理员 - 删除用户
     @Delete("delete from user where id=#{id}")
     void deleteById(@Param("id") Long id);
     // 只更新用户状态，不会影响其他字段

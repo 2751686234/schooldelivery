@@ -1,9 +1,11 @@
 package org.example.controller;
 
 import org.example.entity.Cart;
-import org.example.entity.Order;
+import org.example.entity.Goods;
 import org.example.entity.Shop;
+import org.example.entity.Order;
 import org.example.mapper.CartMapper;
+import org.example.mapper.GoodsMapper;
 import org.example.mapper.OrderMapper;
 import org.example.service.UserShopBindService;
 import org.example.util.Result;
@@ -23,9 +25,12 @@ public class OrderController {
     CartMapper cartMapper;
 
     @Resource
+    GoodsMapper goodsMapper;
+
+    @Resource
     private UserShopBindService userShopBindService;
 
-    //创建订单
+    // 创建订单
     @PostMapping("/create")
     public Result create(@RequestBody Order order) {
         try {
@@ -34,30 +39,34 @@ public class OrderController {
                 return Result.error("参数错误：用户ID、店铺ID、总价、收货地址不能为空");
             }
 
-            // 1. 自动赋值下单人手机号到订单
+            // 1. 自动赋值下单人手机号
             String userPhone = orderMapper.getUserPhoneByUserId(order.getUserId());
             order.setPhone(userPhone);
 
-            // 2. 构建订单基础信息
+            // 2. 插入订单主表
             order.setOrderNo(UUID.randomUUID().toString().replace("-",""));
             order.setStatus(1);
-            // 插入订单主表
             orderMapper.insert(order);
 
-            // 3. 查询当前用户购物车所有商品
+            // 3. 查询购物车
             List<Cart> cartList = cartMapper.listByUserId(order.getUserId());
-            // 4. 循环写入 订单商品明细表，绑定order.id
+
+            // 4. 从 goods 表获取真实价格
             for (Cart cart : cartList) {
+                Goods goods = goodsMapper.selectById(cart.getGoodsId());
+                String goodsName = (goods != null) ? goods.getName() : "";
+                Double goodsPrice = (goods != null) ? goods.getPrice() : 0.0;  // ← 关键修复
+
                 orderMapper.insertOrderGoods(
                         order.getId(),
                         cart.getGoodsId(),
-                        cart.getFoodName(),
+                        goodsName,
                         cart.getNum(),
-                        cart.getPrice()
+                        goodsPrice
                 );
             }
 
-            // 5. 清空当前用户购物车
+            // 5. 清空购物车
             cartMapper.clearByUserId(order.getUserId());
 
             return Result.success(order.getOrderNo());

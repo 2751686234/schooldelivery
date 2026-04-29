@@ -1,8 +1,10 @@
 package org.example.controller;
+
 import org.example.entity.Shop;
 import org.example.mapper.ShopMapper;
 import org.example.util.Result;
 import org.springframework.web.bind.annotation.*;
+
 import javax.annotation.Resource;
 import java.util.List;
 
@@ -16,11 +18,11 @@ public class ShopController {
     @Resource
     ShopMapper shopMapper;
 
-    // 查询所有店铺
+    // 查询所有营业中的店铺（用户端只显示营业中的店铺）
     @GetMapping("/list")
     public Result list() {
         try {
-            return Result.success(shopMapper.list());
+            return Result.success(shopMapper.listOpenShops());
         } catch (Exception e) {
             return Result.error("查询店铺列表失败：" + e.getMessage());
         }
@@ -40,7 +42,7 @@ public class ShopController {
         }
     }
 
-    // 修改店铺状态（营业/歇业）
+    // 修改店铺状态（营业/歇业）— 给用户端用（如果有需要）
     @PostMapping("/updateStatus")
     public Result updateStatus(Long id, Integer status) {
         try {

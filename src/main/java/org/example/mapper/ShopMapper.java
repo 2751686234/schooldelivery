@@ -69,4 +69,8 @@ public interface ShopMapper {
     // 删除
     @Delete("delete from shop where id=#{id}")
     int delete(Long id);
+    // 查询所有营业中的店铺（status=1）
+    @Select("SELECT s.*, u.username AS merchantUsername, u.name AS merchantName, u.phone AS merchantPhone " +
+            "FROM shop s LEFT JOIN `user` u ON s.user_id = u.id WHERE s.status = 1")
+    List<Shop> listOpenShops();
 }

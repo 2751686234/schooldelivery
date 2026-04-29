@@ -17,6 +17,10 @@ public class UserServiceImpl implements UserService {
     public User login(String username, String password) {
         User user = userMapper.getByUsername(username);
         if (user == null) return null;
+        // 检查用户是否被禁用
+        if (user.getStatus() != null && user.getStatus() == 0) {
+            return null;
+        }
         return BCryptUtil.match(password, user.getPassword()) ? user : null;
     }
 

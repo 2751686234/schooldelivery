@@ -1,9 +1,7 @@
 package org.example.mapper;
+import org.apache.ibatis.annotations.*;
 import org.example.entity.Order;
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,6 +11,7 @@ public interface OrderMapper {
 
     @Insert("insert into `order`(order_no,user_id,shop_id,total_price,address,status,user_lng,user_lat,phone,create_time) " +
             "values(#{orderNo},#{userId},#{shopId},#{totalPrice},#{address},#{status},#{userLng},#{userLat},#{phone},now())")
+    @Options(useGeneratedKeys = true, keyProperty = "id")  // ← 加上这一行
     int insert(Order order);
 
     @Select("SELECT o.*, s.name AS shopName FROM `order` o LEFT JOIN shop s ON o.shop_id = s.id WHERE o.user_id=#{userId} AND o.user_deleted=0 ORDER BY o.create_time DESC")
@@ -86,7 +85,7 @@ public interface OrderMapper {
             "FROM `order` o " +
             "LEFT JOIN shop s ON o.shop_id = s.id " +
             "LEFT JOIN `user` u ON o.user_id = u.id " +
-            "WHERE o.status = 1")
+            "WHERE o.status IN (1, 2)")
     List<Order> listRiderWaitOrders();
 
     // 接单：更新状态为2 + 绑定外卖员ID
@@ -216,4 +215,5 @@ public interface OrderMapper {
             "LEFT JOIN `user` ru ON o.rider_id = ru.id " +
             "WHERE o.id = #{orderId}")
     Map<String, Object> getOrderExtraInfo(@Param("orderId") Long orderId);
+
 }

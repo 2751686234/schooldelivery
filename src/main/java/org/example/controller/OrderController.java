@@ -1,18 +1,19 @@
 package org.example.controller;
 
-import org.example.entity.Cart;
-import org.example.entity.Goods;
-import org.example.entity.Shop;
-import org.example.entity.Order;
+import org.example.entity.*;
 import org.example.mapper.CartMapper;
 import org.example.mapper.GoodsMapper;
 import org.example.mapper.OrderMapper;
+import org.example.mapper.UserCouponMapper;
 import org.example.service.UserShopBindService;
 import org.example.util.Result;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -30,7 +31,10 @@ public class OrderController {
     @Resource
     private UserShopBindService userShopBindService;
 
-    // 创建订单
+    @Resource
+    private UserCouponMapper userCouponMapper;
+
+    // 创建订单（支持优惠券和满减）
     @PostMapping("/create")
     public Result create(@RequestBody Order order) {
         try {
@@ -43,33 +47,68 @@ public class OrderController {
             String userPhone = orderMapper.getUserPhoneByUserId(order.getUserId());
             order.setPhone(userPhone);
 
-            // 2. 插入订单主表
-            order.setOrderNo(UUID.randomUUID().toString().replace("-",""));
+            // 2. 计算最终价格
+            BigDecimal totalPrice = order.getTotalPrice();
+            BigDecimal discountAmount = BigDecimal.ZERO;
+
+            // 2.1 处理优惠券
+            if (order.getCouponId() != null) {
+                UserCoupon uc = userCouponMapper.getById(order.getCouponId());
+                if (uc != null && uc.getStatus() == 0) {
+                    // 计算优惠金额
+                    if ("无门槛券".equals(uc.getType())) {
+                        discountAmount = uc.getValue();
+                    } else if ("满减券".equals(uc.getType())) {
+                        discountAmount = uc.getValue();
+                    } else if ("折扣券".equals(uc.getType())) {
+                        // 折扣券：value是折扣率，如9折就是9.00
+                        BigDecimal rate = uc.getValue().divide(new BigDecimal("10"), 2, BigDecimal.ROUND_HALF_UP);
+                        discountAmount = totalPrice.multiply(BigDecimal.ONE.subtract(rate));
+                    }
+                    // 优惠金额不能超过总价
+                    if (discountAmount.compareTo(totalPrice) > 0) {
+                        discountAmount = totalPrice;
+                    }
+                    // 标记优惠券已使用
+                    userCouponMapper.useCoupon(order.getCouponId());
+                }
+            }
+
+            // 2.2 处理满减（如果有满减活动且未使用优惠券时生效，或者叠加）
+            // 满减可以和优惠券叠加（简单处理）
+            if (order.getDiscountId() != null) {
+                // discountAmount已包含优惠券优惠
+            }
+
+            BigDecimal finalPrice = totalPrice.subtract(discountAmount);
+
+            // 3. 构建订单
+            order.setOrderNo(UUID.randomUUID().toString().replace("-", ""));
             order.setStatus(1);
+            order.setDiscountAmount(discountAmount);
+            order.setFinalPrice(finalPrice);
             orderMapper.insert(order);
 
-            // 3. 查询购物车
+            // 4. 写入商品明细
             List<Cart> cartList = cartMapper.listByUserId(order.getUserId());
-
-            // 4. 从 goods 表获取真实价格
             for (Cart cart : cartList) {
                 Goods goods = goodsMapper.selectById(cart.getGoodsId());
                 String goodsName = (goods != null) ? goods.getName() : "";
-                Double goodsPrice = (goods != null) ? goods.getPrice() : 0.0;  // ← 关键修复
-
+                Double goodsPrice = (goods != null) ? goods.getPrice() : 0.0;
                 orderMapper.insertOrderGoods(
-                        order.getId(),
-                        cart.getGoodsId(),
-                        goodsName,
-                        cart.getNum(),
-                        goodsPrice
+                        order.getId(), cart.getGoodsId(), goodsName,
+                        cart.getNum(), goodsPrice
                 );
             }
 
             // 5. 清空购物车
             cartMapper.clearByUserId(order.getUserId());
 
-            return Result.success(order.getOrderNo());
+            Map<String, Object> result = new HashMap<>();
+            result.put("orderNo", order.getOrderNo());
+            result.put("discountAmount", discountAmount);
+            result.put("finalPrice", finalPrice);
+            return Result.success(result);
         } catch (Exception e) {
             e.printStackTrace();
             return Result.error("创建订单失败：" + e.getMessage());

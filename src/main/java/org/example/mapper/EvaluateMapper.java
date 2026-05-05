@@ -22,4 +22,11 @@ public interface EvaluateMapper {
      */
     @Select("select * from evaluate where shop_id=#{shopId}")
     List<Evaluate> listByShopId(Long shopId);
+    /**
+     * 根据订单ID查询该订单的评价记录
+     * @param orderId 订单ID，用于筛选特定订单的评价
+     * @return 评价列表，包含该订单的所有评价信息
+     */
+    @Select("select * from evaluate where order_id=#{orderId}")
+    List<Evaluate> listByOrderId(Long orderId);
 }

@@ -9,9 +9,11 @@ import java.util.Map;
 
 public interface OrderMapper {
 
-    @Insert("insert into `order`(order_no,user_id,shop_id,total_price,address,status,user_lng,user_lat,phone,create_time) " +
-            "values(#{orderNo},#{userId},#{shopId},#{totalPrice},#{address},#{status},#{userLng},#{userLat},#{phone},now())")
-    @Options(useGeneratedKeys = true, keyProperty = "id")  // ← 加上这一行
+    @Insert("insert into `order`(order_no,user_id,shop_id,total_price,address,status,user_lng,user_lat,phone," +
+            "coupon_id,discount_id,discount_amount,payment_method,final_price,create_time) " +
+            "values(#{orderNo},#{userId},#{shopId},#{totalPrice},#{address},#{status},#{userLng},#{userLat},#{phone}," +
+            "#{couponId},#{discountId},#{discountAmount},#{paymentMethod},#{finalPrice},now())")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Order order);
 
     @Select("SELECT o.*, s.name AS shopName FROM `order` o LEFT JOIN shop s ON o.shop_id = s.id WHERE o.user_id=#{userId} AND o.user_deleted=0 ORDER BY o.create_time DESC")

@@ -22,8 +22,24 @@ public class UserController {
 
     @PostMapping("/login")
     public Result login(@RequestBody User user) {
-        User u = userService.login(user.getUsername(), user.getPassword());
-        return u != null ? Result.success(u) : Result.error("账号或密码错误");
+        // 1. 先检查用户是否存在
+        User u = userMapper.getByUsername(user.getUsername());
+        if (u == null) {
+            return Result.error("账号或密码错误");
+        }
+
+        // 2. 检查用户是否被禁用
+        if (u.getStatus() != null && u.getStatus() == 0) {
+            return Result.error("该用户已被禁用，有问题请联系管理员");
+        }
+
+        // 3. 验证密码
+        boolean pwdMatch = userService.checkPassword(user.getPassword(), u.getPassword());
+        if (!pwdMatch) {
+            return Result.error("账号或密码错误");
+        }
+
+        return Result.success(u);
     }
 
     @PostMapping("/register")

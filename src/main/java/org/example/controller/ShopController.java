@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 店铺控制器，处理店铺相关的HTTP请求
@@ -18,11 +19,26 @@ public class ShopController {
     @Resource
     ShopMapper shopMapper;
 
-    // 查询所有营业中的店铺（用户端只显示营业中的店铺）
+    // 查询店铺列表（支持搜索，只返回营业中的店铺）
     @GetMapping("/list")
-    public Result list() {
+    public Result list(@RequestParam(required = false) String key) {
         try {
-            return Result.success(shopMapper.listOpenShops());
+            List<Shop> allShops;
+
+            if (key != null && !key.trim().isEmpty()) {
+                // 有关键词 → 按名称模糊搜索
+                allShops = shopMapper.listByKey(key.trim());
+            } else {
+                // 无关键词 → 返回所有店铺
+                allShops = shopMapper.list();
+            }
+
+            // 只返回 status=1（营业中）的店铺
+            List<Shop> openShops = allShops.stream()
+                    .filter(shop -> shop.getStatus() != null && shop.getStatus() == 1)
+                    .collect(Collectors.toList());
+
+            return Result.success(openShops);
         } catch (Exception e) {
             return Result.error("查询店铺列表失败：" + e.getMessage());
         }
@@ -42,7 +58,7 @@ public class ShopController {
         }
     }
 
-    // 修改店铺状态（营业/歇业）— 给用户端用（如果有需要）
+    // 修改店铺状态（营业/歇业）
     @PostMapping("/updateStatus")
     public Result updateStatus(Long id, Integer status) {
         try {

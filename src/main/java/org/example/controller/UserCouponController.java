@@ -74,6 +74,15 @@ public class UserCouponController {
 
             // 查询优惠券信息
             try (Connection conn = dataSource.getConnection()) {
+                // 先检查剩余数量
+                PreparedStatement checkPs = conn.prepareStatement(
+                        "SELECT remaining FROM coupon WHERE id=? AND remaining > 0");
+                checkPs.setLong(1, couponId);
+                ResultSet checkRs = checkPs.executeQuery();
+                if (!checkRs.next()) {
+                    return Result.error("优惠券已被领完");
+                }
+
                 PreparedStatement ps = conn.prepareStatement("SELECT * FROM coupon WHERE id=?");
                 ps.setLong(1, couponId);
                 ResultSet rs = ps.executeQuery();
@@ -87,6 +96,13 @@ public class UserCouponController {
                     uc.setValue(rs.getBigDecimal("value"));
                     uc.setStatus(0);
                     userCouponMapper.insert(uc);
+
+                    // 扣减剩余数量
+                    PreparedStatement updatePs = conn.prepareStatement(
+                            "UPDATE coupon SET remaining = remaining - 1 WHERE id=? AND remaining > 0");
+                    updatePs.setLong(1, couponId);
+                    updatePs.executeUpdate();
+
                     return Result.success("领取成功");
                 }
                 return Result.error("优惠券不存在");

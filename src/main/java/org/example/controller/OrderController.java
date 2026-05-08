@@ -8,9 +8,12 @@ import org.example.mapper.UserCouponMapper;
 import org.example.service.UserShopBindService;
 import org.example.util.Result;
 import org.springframework.web.bind.annotation.*;
-
+import javax.sql.DataSource;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,9 @@ public class OrderController {
     @Resource
     private UserCouponMapper userCouponMapper;
 
+    @Resource
+    private DataSource dataSource;
+
     // 创建订单（支持优惠券和满减）
     @PostMapping("/create")
     public Result create(@RequestBody Order order) {
@@ -42,53 +48,88 @@ public class OrderController {
                     order.getTotalPrice() == null || order.getAddress() == null) {
                 return Result.error("参数错误：用户ID、店铺ID、总价、收货地址不能为空");
             }
-
             // 1. 自动赋值下单人手机号
             String userPhone = orderMapper.getUserPhoneByUserId(order.getUserId());
             order.setPhone(userPhone);
-
-            // 2. 计算最终价格
+            // 2. 计算优惠金额
             BigDecimal totalPrice = order.getTotalPrice();
-            BigDecimal discountAmount = BigDecimal.ZERO;
-
+            BigDecimal finalDiscount = BigDecimal.ZERO;
             // 2.1 处理优惠券
             if (order.getCouponId() != null) {
                 UserCoupon uc = userCouponMapper.getById(order.getCouponId());
                 if (uc != null && uc.getStatus() == 0) {
-                    // 计算优惠金额
+                    BigDecimal couponDiscount = BigDecimal.ZERO;
                     if ("无门槛券".equals(uc.getType())) {
-                        discountAmount = uc.getValue();
+                        couponDiscount = uc.getValue();
                     } else if ("满减券".equals(uc.getType())) {
-                        discountAmount = uc.getValue();
+                        // 查询满减门槛
+                        try (Connection conn = dataSource.getConnection()) {
+                            PreparedStatement ps = conn.prepareStatement(
+                                    "SELECT min_amount FROM coupon WHERE id=?");
+                            ps.setLong(1, order.getCouponId());
+                            ResultSet rs = ps.executeQuery();
+                            if (rs.next()) {
+                                BigDecimal minAmount = rs.getBigDecimal("min_amount");
+                                if (totalPrice.compareTo(minAmount) >= 0) {
+                                    couponDiscount = uc.getValue();
+                                }
+                            }
+                        }
                     } else if ("折扣券".equals(uc.getType())) {
-                        // 折扣券：value是折扣率，如9折就是9.00
                         BigDecimal rate = uc.getValue().divide(new BigDecimal("10"), 2, BigDecimal.ROUND_HALF_UP);
-                        discountAmount = totalPrice.multiply(BigDecimal.ONE.subtract(rate));
+                        couponDiscount = totalPrice.multiply(BigDecimal.ONE.subtract(rate));
                     }
-                    // 优惠金额不能超过总价
-                    if (discountAmount.compareTo(totalPrice) > 0) {
-                        discountAmount = totalPrice;
+                    if (couponDiscount.compareTo(totalPrice) > 0) {
+                        couponDiscount = totalPrice;
                     }
+                    finalDiscount = finalDiscount.add(couponDiscount);
                     // 标记优惠券已使用
                     userCouponMapper.useCoupon(order.getCouponId());
+                    System.out.println("✅ 优惠券已使用，优惠金额：" + couponDiscount);
                 }
             }
-
-            // 2.2 处理满减（如果有满减活动且未使用优惠券时生效，或者叠加）
-            // 满减可以和优惠券叠加（简单处理）
+            // 2.2 处理满减活动
             if (order.getDiscountId() != null) {
-                // discountAmount已包含优惠券优惠
+                try (Connection conn = dataSource.getConnection()) {
+                    PreparedStatement ps = conn.prepareStatement(
+                            "SELECT * FROM discount WHERE id=? AND status=1");
+                    ps.setLong(1, order.getDiscountId());
+                    ResultSet rs = ps.executeQuery();
+                    if (rs.next()) {
+                        BigDecimal conditionPrice = rs.getBigDecimal("condition_price");
+                        BigDecimal discountValue = rs.getBigDecimal("discount");
+                        System.out.println("🔍 满减活动检查：");
+                        System.out.println("  - 条件金额：" + conditionPrice);
+                        System.out.println("  - 减免金额：" + discountValue);
+                        System.out.println("  - 商品总价：" + totalPrice);
+                        System.out.println("  - 是否满足条件：" + (totalPrice.compareTo(conditionPrice) >= 0));
+                        if (totalPrice.compareTo(conditionPrice) >= 0) {
+                            // 检查满减后的金额不能小于0
+                            if (discountValue.compareTo(totalPrice.subtract(finalDiscount)) > 0) {
+                                discountValue = totalPrice.subtract(finalDiscount);
+                            }
+                            finalDiscount = finalDiscount.add(discountValue);
+                            System.out.println("✅ 满减已应用，减免：" + discountValue);
+                        } else {
+                            System.out.println("❌ 不满足满减条件，未应用");
+                        }
+                    } else {
+                        System.out.println("❌ 未找到生效的满减活动（discountId=" + order.getDiscountId() + "）");
+                    }
+                }
             }
-
-            BigDecimal finalPrice = totalPrice.subtract(discountAmount);
-
+            // 优惠总金额不能超过总价
+            if (finalDiscount.compareTo(totalPrice) > 0) {
+                finalDiscount = totalPrice;
+            }
+            BigDecimal finalPrice = totalPrice.subtract(finalDiscount);
+            System.out.println("💰 订单结算：总价=" + totalPrice + ", 总优惠=" + finalDiscount + ", 实付=" + finalPrice);
             // 3. 构建订单
             order.setOrderNo(UUID.randomUUID().toString().replace("-", ""));
             order.setStatus(1);
-            order.setDiscountAmount(discountAmount);
+            order.setDiscountAmount(finalDiscount);
             order.setFinalPrice(finalPrice);
             orderMapper.insert(order);
-
             // 4. 写入商品明细
             List<Cart> cartList = cartMapper.listByUserId(order.getUserId());
             for (Cart cart : cartList) {
@@ -100,13 +141,11 @@ public class OrderController {
                         cart.getNum(), goodsPrice
                 );
             }
-
             // 5. 清空购物车
             cartMapper.clearByUserId(order.getUserId());
-
             Map<String, Object> result = new HashMap<>();
             result.put("orderNo", order.getOrderNo());
-            result.put("discountAmount", discountAmount);
+            result.put("discountAmount", finalDiscount);
             result.put("finalPrice", finalPrice);
             return Result.success(result);
         } catch (Exception e) {

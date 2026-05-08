@@ -13,28 +13,27 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 商家营销活动控制器
- * 提供优惠券和满减活动的管理功能，包括增删改查等操作
- */
 @RestController
 @RequestMapping("/shop/marketing")
 public class ShopMarketingController {
 
-    // 用户店铺绑定服务，用于获取用户默认店铺信息
     @Resource
     private UserShopBindService userShopBindService;
-    // 数据源，用于数据库连接操作
     @Autowired
     private DataSource dataSource;
 
     // ==================== 优惠券 ====================
+
     @GetMapping("/coupon/list")
     public Result couponList(@RequestParam Long userId) {
         Long shopId = userShopBindService.getDefaultShopByMerchant(userId).getId();
         List<Map<String, Object>> list = new ArrayList<>();
         try (Connection conn = dataSource.getConnection()) {
-            PreparedStatement ps = conn.prepareStatement("SELECT * FROM coupon WHERE shop_id=?");
+            PreparedStatement ps = conn.prepareStatement(
+                    "SELECT c.*, (c.count - IFNULL(uc.claimed, 0)) AS remaining_actual " +
+                            "FROM coupon c " +
+                            "LEFT JOIN (SELECT coupon_id, COUNT(*) AS claimed FROM user_coupon GROUP BY coupon_id) uc ON c.id = uc.coupon_id " +
+                            "WHERE c.shop_id=?");
             ps.setLong(1, shopId);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
@@ -43,7 +42,9 @@ public class ShopMarketingController {
                 map.put("name", rs.getString("name"));
                 map.put("type", rs.getString("type"));
                 map.put("value", rs.getDouble("value"));
+                map.put("minAmount", rs.getDouble("min_amount"));
                 map.put("count", rs.getInt("count"));
+                map.put("remaining", rs.getInt("remaining_actual"));
                 list.add(map);
             }
         } catch (Exception e) {
@@ -61,15 +62,18 @@ public class ShopMarketingController {
         String type = map.get("type").toString();
         Double value = Double.valueOf(map.get("value").toString());
         Integer count = Integer.valueOf(map.get("count").toString());
+        Double minAmount = map.get("minAmount") != null ? Double.valueOf(map.get("minAmount").toString()) : 0.0;
 
         try (Connection conn = dataSource.getConnection()) {
-            String sql = "INSERT INTO coupon(shop_id,name,type,value,count) VALUES(?,?,?,?,?)";
+            String sql = "INSERT INTO coupon(shop_id,name,type,value,min_amount,count,remaining) VALUES(?,?,?,?,?,?,?)";
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setLong(1, shopId);
             ps.setString(2, name);
             ps.setString(3, type);
             ps.setDouble(4, value);
-            ps.setInt(5, count);
+            ps.setDouble(5, minAmount);
+            ps.setInt(6, count);
+            ps.setInt(7, count); // 剩余数量初始等于发放数量
             ps.executeUpdate();
             return Result.success("添加成功");
         } catch (Exception e) {
@@ -88,16 +92,26 @@ public class ShopMarketingController {
         String type = map.get("type").toString();
         Double value = Double.valueOf(map.get("value").toString());
         Integer count = Integer.valueOf(map.get("count").toString());
+        Double minAmount = map.get("minAmount") != null ? Double.valueOf(map.get("minAmount").toString()) : 0.0;
 
         try (Connection conn = dataSource.getConnection()) {
-            String sql = "UPDATE coupon SET name=?,type=?,value=?,count=? WHERE id=? AND shop_id=?";
+            // 更新时，剩余数量也要重新计算：新count - 已领取数量
+            String sql = "UPDATE coupon SET name=?,type=?,value=?,min_amount=?,count=?,remaining=? WHERE id=? AND shop_id=?";
             PreparedStatement ps = conn.prepareStatement(sql);
             ps.setString(1, name);
             ps.setString(2, type);
             ps.setDouble(3, value);
-            ps.setInt(4, count);
-            ps.setLong(5, id);
-            ps.setLong(6, shopId);
+            ps.setDouble(4, minAmount);
+            ps.setInt(5, count);
+            // 已领取数量
+            PreparedStatement psClaimed = conn.prepareStatement("SELECT COUNT(*) FROM user_coupon WHERE coupon_id=?");
+            psClaimed.setLong(1, id);
+            ResultSet rs = psClaimed.executeQuery();
+            int claimed = rs.next() ? rs.getInt(1) : 0;
+            int remaining = Math.max(0, count - claimed);
+            ps.setInt(6, remaining);
+            ps.setLong(7, id);
+            ps.setLong(8, shopId);
             ps.executeUpdate();
             return Result.success("修改成功");
         } catch (Exception e) {

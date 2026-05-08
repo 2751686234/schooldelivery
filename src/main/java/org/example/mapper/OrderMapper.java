@@ -7,8 +7,16 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 订单数据访问接口，定义了订单相关的数据库操作方法
+ */
 public interface OrderMapper {
 
+    /**
+     * 插入一条订单记录
+     * @param order 订单对象，包含订单的所有信息
+     * @return 影响的行数，成功插入返回1
+     */
     @Insert("insert into `order`(order_no,user_id,shop_id,total_price,address,status,user_lng,user_lat,phone," +
             "coupon_id,discount_id,discount_amount,payment_method,final_price,create_time) " +
             "values(#{orderNo},#{userId},#{shopId},#{totalPrice},#{address},#{status},#{userLng},#{userLat},#{phone}," +
@@ -16,11 +24,18 @@ public interface OrderMapper {
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Order order);
 
+    /**
+     * 根据用户ID查询该用户的所有未删除订单
+     * @param userId 用户ID
+     * @return 订单列表，按创建时间降序排列
+     */
     @Select("SELECT o.*, s.name AS shopName FROM `order` o LEFT JOIN shop s ON o.shop_id = s.id WHERE o.user_id=#{userId} AND o.user_deleted=0 ORDER BY o.create_time DESC")
     List<Order> listByUserIdAndNotDeleted(Long userId);
 
+    // 商家订单列表（增加实付金额、优惠金额、支付方式）
     @Select("SELECT " +
-            "o.id, o.order_no, o.total_price, o.address, o.status, o.create_time, " +
+            "o.id, o.order_no, o.total_price, o.final_price, o.discount_amount, o.payment_method, " +
+            "o.address, o.status, o.create_time, " +
             "u.name AS name, " +
             "u.phone AS phone " +
             "FROM `order` o " +
@@ -38,8 +53,8 @@ public interface OrderMapper {
     @Update("update `order` set user_deleted=1 where id=#{orderId}")
     void userDelete(Long orderId);
 
-    // 时间段收入统计
-    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` " +
+    // 时间段收入统计（商家财务）- 使用实付金额
+    @Select("SELECT IFNULL(SUM(IFNULL(final_price, total_price)), 0) FROM `order` " +
             "WHERE shop_id=#{shopId} " +
             "AND create_time BETWEEN #{start} AND #{end} " +
             "AND status=4")
@@ -56,7 +71,7 @@ public interface OrderMapper {
                                 @Param("start") LocalDateTime start,
                                 @Param("end") LocalDateTime end);
 
-    // 全部财务订单（带姓名+电话）
+    // 全部财务订单
     @Select("SELECT o.*, u.name AS name, u.phone AS phone " +
             "FROM `order` o " +
             "LEFT JOIN `user` u ON o.user_id = u.id " +
@@ -65,7 +80,7 @@ public interface OrderMapper {
             "ORDER BY o.create_time DESC")
     List<Order> getFinanceListAll(@Param("shopId") Long shopId);
 
-    // 按日期范围查询（带姓名+电话）
+    // 按日期范围查询
     @Select("SELECT o.*, u.name AS name, u.phone AS phone " +
             "FROM `order` o " +
             "LEFT JOIN `user` u ON o.user_id = u.id " +
@@ -101,12 +116,14 @@ public interface OrderMapper {
     @Select("SELECT COUNT(*) FROM `order` WHERE rider_id = #{riderId} AND status >= 2")
     int countTotalOrders(@Param("riderId") Long riderId);
 
-    // 今日收入
-    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` WHERE rider_id = #{riderId} AND DATE(create_time) = CURDATE() AND status = 4")
+    // 骑手今日收入 - 使用实付金额
+    @Select("SELECT IFNULL(SUM(IFNULL(final_price, total_price)), 0) FROM `order` " +
+            "WHERE rider_id = #{riderId} AND DATE(create_time) = CURDATE() AND status = 4")
     BigDecimal sumTodayIncome(@Param("riderId") Long riderId);
 
-    // 累计收入
-    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` WHERE rider_id = #{riderId} AND status = 4")
+    // 骑手累计收入 - 使用实付金额
+    @Select("SELECT IFNULL(SUM(IFNULL(final_price, total_price)), 0) FROM `order` " +
+            "WHERE rider_id = #{riderId} AND status = 4")
     BigDecimal sumTotalIncome(@Param("riderId") Long riderId);
     //骑手的订单
     @Select("SELECT o.*, s.name AS shopName, u.name, u.address " +
@@ -116,7 +133,7 @@ public interface OrderMapper {
             "WHERE o.rider_id = #{riderId} " +
             "ORDER BY o.create_time DESC")
     List<Order> listMyRiderOrders(@Param("riderId") Long riderId);
-    //管理员全平台订单查询
+    //管理员全平台订单查询（增加实付金额相关字段）
     @Select("<script>"
             + "SELECT "
             + "o.id, "
@@ -124,6 +141,9 @@ public interface OrderMapper {
             + "o.user_id, "
             + "o.shop_id, "
             + "o.total_price, "
+            + "o.final_price, "
+            + "o.discount_amount, "
+            + "o.payment_method, "
             + "o.address, "
             + "o.status, "
             + "o.create_time, "
@@ -150,8 +170,9 @@ public interface OrderMapper {
             @Param("status") Integer status
     );
     // 平台财务管理
-    // 按日期范围统计：总订单数 + 总营业额
-    @Select("SELECT COUNT(*) AS orderCount, IFNULL(SUM(total_price), 0) AS totalAmount " +
+    // 管理员财务：按日期范围统计 - 使用实付金额
+    @Select("SELECT COUNT(*) AS orderCount, " +
+            "IFNULL(SUM(IFNULL(final_price, total_price)), 0) AS totalAmount " +
             "FROM `order` " +
             "WHERE status = 4 " +
             "AND create_time BETWEEN #{start} AND #{end}")
@@ -159,19 +180,21 @@ public interface OrderMapper {
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end
     );
-
-    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` WHERE status=4 AND DATE(create_time)=CURDATE()")
+    // 管理员统计：今日营业额 - 使用实付金额
+    @Select("SELECT IFNULL(SUM(IFNULL(final_price, total_price)), 0) FROM `order` " +
+            "WHERE status=4 AND DATE(create_time)=CURDATE()")
     BigDecimal adminTodayAmount();
-    // 管理员统计：本月营业额
-    @Select("SELECT IFNULL(SUM(total_price), 0) FROM `order` WHERE status=4 AND YEAR(create_time)=YEAR(NOW()) AND MONTH(create_time)=MONTH(NOW())")
+    // 管理员统计：本月营业额 - 使用实付金额
+    @Select("SELECT IFNULL(SUM(IFNULL(final_price, total_price)), 0) FROM `order` " +
+            "WHERE status=4 AND YEAR(create_time)=YEAR(NOW()) AND MONTH(create_time)=MONTH(NOW())")
     BigDecimal adminMonthAmount();
     // 管理员统计：总订单数
     @Select("SELECT COUNT(*) FROM `order`")
     int countAll();
-
+    // 管理员7日趋势 - 使用实付金额
     @Select("SELECT DATE(create_time) AS date, " +
             "COUNT(*) AS orderCount, " +
-            "IFNULL(SUM(total_price), 0) AS sales " +
+            "IFNULL(SUM(IFNULL(final_price, total_price)), 0) AS sales " +
             "FROM `order` " +
             "WHERE status=4 " +
             "AND create_time >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) " +
@@ -204,7 +227,6 @@ public interface OrderMapper {
     @Select("SELECT * FROM order_goods WHERE order_id = #{orderId}")
     List<Map<String,Object>> getOrderGoodsByOrderId(@Param("orderId") Long orderId);
 
-    //订单详情：查询商家+骑手信息
     // 订单详情：商家绑定用户电话 + 骑手姓名电话
     @Select("SELECT " +
             "merchant.phone AS shopPhone, " +

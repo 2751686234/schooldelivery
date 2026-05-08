@@ -5,8 +5,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 
 public class LogUtil {
-
-    // 这里改成你自己的数据库信息
+    // 数据库连接信息
     private static final String URL = "jdbc:mysql://localhost:3306/schooldelivery?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
     private static final String USER = "root";
     private static final String PASSWORD = "123456";

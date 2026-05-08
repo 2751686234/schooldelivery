@@ -60,16 +60,10 @@ public interface UserMapper {
     @Update("update user set password=#{newPwd} where id=#{id}")
     void updatePwd(@Param("id") Long id, @Param("newPwd") String newPwd);
 
-    // ====================== 【客户管理 - 支持搜索】 ======================
-    /**
-     * 查询店铺客户列表（支持搜索）
-     * @param shopId 店铺ID
-     * @param keyword 搜索关键词
-     * @return 客户列表，包含订单统计信息
-     */
+    // ====================== 客户管理 - 累计消费用实付金额 ======================
     @Select("SELECT u.*, " +
             "COUNT(o.id) AS orderCount, " +
-            "IFNULL(SUM(o.total_price), 0) AS totalSpend " +
+            "IFNULL(SUM(IFNULL(o.final_price, o.total_price)), 0) AS totalSpend " +
             "FROM `user` u " +
             "JOIN `order` o ON u.id = o.user_id " +
             "WHERE o.shop_id = #{shopId} " +
@@ -80,25 +74,20 @@ public interface UserMapper {
             @Param("keyword") String keyword
     );
 
-    // ====================== 【财务概览】 ======================
-    /**
-     * 查询店铺财务概览数据
-     * @param shopId 店铺ID
-     * @return 包含今日收入、本月收入、今日订单数、本月订单数的Map
-     */
+    // ====================== 财务概览 - 实付金额 ======================
     @Select("SELECT " +
-            "IFNULL(SUM(CASE WHEN DATE(o.create_time)=CURDATE() THEN o.total_price ELSE 0 END),0) AS todayIncome, " +
-            "IFNULL(SUM(CASE WHEN MONTH(o.create_time)=MONTH(NOW()) THEN o.total_price ELSE 0 END),0) AS monthIncome, " +
+            "IFNULL(SUM(CASE WHEN DATE(o.create_time)=CURDATE() THEN IFNULL(o.final_price, o.total_price) ELSE 0 END),0) AS todayIncome, " +
+            "IFNULL(SUM(CASE WHEN MONTH(o.create_time)=MONTH(NOW()) THEN IFNULL(o.final_price, o.total_price) ELSE 0 END),0) AS monthIncome, " +
             "IFNULL(COUNT(CASE WHEN DATE(o.create_time)=CURDATE() THEN o.id ELSE NULL END),0) AS todayOrder, " +
             "IFNULL(COUNT(CASE WHEN MONTH(o.create_time)=MONTH(NOW()) THEN o.id ELSE NULL END),0) AS monthOrder " +
             "FROM `order` o WHERE o.shop_id=#{shopId} AND o.status IN (2,3,4)")
     Map<String, Object> selectFinanceOverview(Long shopId);
-    // ====================== 【按时间范围统计数据概览】 ======================
+    // ====================== 数据分析概览 ======================
     @Select("SELECT " +
             "IFNULL(COUNT(o.id), 0) AS totalOrder, " +
-            "IFNULL(SUM(o.total_price), 0) AS totalSales, " +
+            "IFNULL(SUM(IFNULL(o.final_price, o.total_price)), 0) AS totalSales, " +
             "IFNULL(COUNT(DISTINCT o.user_id), 0) AS totalUser, " +
-            "IFNULL(AVG(o.total_price), 0) AS averagePrice, " +
+            "IFNULL(AVG(IFNULL(o.final_price, o.total_price)), 0) AS averagePrice, " +
             "IFNULL( " +
             "   (SELECT COUNT(*) FROM ( " +
             "       SELECT user_id FROM `order` " +
@@ -111,17 +100,12 @@ public interface UserMapper {
             "WHERE o.shop_id=#{shopId} AND o.status=4 " +
             "AND o.create_time BETWEEN #{startTime} AND #{endTime}")
     Map<String, Object> selectDataOverviewByDate(Map<String, Object> params);
-    // ====================== 【数据概览 - 含复购率】 ======================
-    /**
-     * 查询店铺数据概览（含复购率）
-     * @param shopId 店铺ID
-     * @return 包含总订单数、总销售额、总用户数、平均客单价、复购率的Map
-     */
+    // ====================== 数据概览 - 含复购率 ======================
     @Select("SELECT " +
             "IFNULL(COUNT(o.id), 0) AS totalOrder, " +
-            "IFNULL(SUM(o.total_price), 0) AS totalSales, " +
+            "IFNULL(SUM(IFNULL(o.final_price, o.total_price)), 0) AS totalSales, " +
             "IFNULL(COUNT(DISTINCT o.user_id), 0) AS totalUser, " +
-            "IFNULL(AVG(o.total_price), 0) AS averagePrice, " +
+            "IFNULL(AVG(IFNULL(o.final_price, o.total_price)), 0) AS averagePrice, " +
             "IFNULL( " +
             "   (SELECT COUNT(*) FROM ( " +
             "       SELECT user_id FROM `order` " +
@@ -133,15 +117,10 @@ public interface UserMapper {
             "WHERE o.shop_id=#{shopId} AND o.status=4")
     Map<String, Object> selectDataOverview(Long shopId);
 
-    // ====================== 【近7日销量趋势】 ======================
-    /**
-     * 查询近7日销量趋势
-     * @param shopId 店铺ID
-     * @return 包含日期、订单数、销售额的列表
-     */
+    // ====================== 近7日销量趋势 ======================
     @Select("SELECT DATE(create_time) AS date, " +
             "COUNT(*) AS orderCount, " +
-            "IFNULL(SUM(total_price), 0) AS sales " +
+            "IFNULL(SUM(IFNULL(final_price, total_price)), 0) AS sales " +
             "FROM `order` " +
             "WHERE shop_id=#{shopId} " +
             "AND create_time >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) " +
@@ -150,17 +129,16 @@ public interface UserMapper {
             "ORDER BY date ASC")
     List<Map<String, Object>> select7DayTrend(Long shopId);
 
-    // 商品销量排行
+    // ====================== 商品销量排行 ======================
     @Select("SELECT " +
             "g.name, " +
-            "IFNULL(SUM(og.num), 0) AS sales, " +
-            "IFNULL(SUM(og.num * og.price), 0) AS income, " +
-            "ROUND(IFNULL(SUM(og.num), 0) * 100.0 / NULLIF((SELECT SUM(num) FROM order_goods og2 " +
-            "   JOIN `order` o2 ON og2.order_id = o2.id WHERE o2.shop_id=#{shopId} AND o2.status=4), 0), 1) AS ratio " +
-            "FROM order_goods og " +
-            "JOIN goods g ON og.goods_id = g.id " +
-            "JOIN `order` o ON og.order_id = o.id " +
-            "WHERE o.shop_id = #{shopId} AND o.status = 4 " +
+            "COUNT(o.id) AS sales, " +
+            "IFNULL(SUM(IFNULL(o.final_price, o.total_price)), 0) AS income, " +
+            "ROUND(COUNT(o.id)*100/(SELECT COUNT(*) FROM `order` WHERE shop_id=#{shopId} AND status=4), 1) AS ratio " +
+            "FROM `order` o " +
+            "LEFT JOIN goods g ON o.shop_id = g.shop_id " +
+            "WHERE o.shop_id=#{shopId} " +
+            "AND o.status=4 " +
             "GROUP BY g.id, g.name " +
             "ORDER BY sales DESC " +
             "LIMIT 10")

@@ -24,7 +24,7 @@ public interface GoodsMapper extends BaseMapper<Goods> {
             "IFNULL(SUM(oi.subtotal), 0) AS income " +
             "FROM goods g " +
             "LEFT JOIN order_item oi ON oi.goods_id = g.id " +
-            "LEFT JOIN `order` o ON oi.order_id = o.id AND o.status = 4 " +  // 只算已完成订单
+            "LEFT JOIN `order` o ON oi.order_id = o.id AND o.status = 4 " +
             "GROUP BY g.id " +
             "ORDER BY sales DESC " +
             "LIMIT 10")

@@ -1,32 +1,50 @@
 package org.example.mapper;
 import org.example.entity.Evaluate;
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.*;
 import java.util.List;
+
 /**
  * 评价数据访问接口
- * 该接口用于处理与评价相关的数据库操作，包括添加评价和查询评价
  */
+@Mapper
 public interface EvaluateMapper {
-    /**
-     * 添加一条评价记录到数据库
-     * @param evaluate 包含评价信息的对象，包含订单ID、用户ID、店铺ID、评分和评价内容
-     * @return 受影响的行数，成功插入则返回1
-     */
-    @Insert("insert into evaluate(order_id,user_id,shop_id,score,content) values(#{orderId},#{userId},#{shopId},#{score},#{content})")
+
+    // 添加评价
+    @Insert("insert into evaluate(order_id,user_id,shop_id,score,content,type) " +
+            "values(#{orderId},#{userId},#{shopId},#{score},#{content},#{type})")
     int insert(Evaluate evaluate);
-    /**
-     * 根据店铺ID查询该店铺的所有评价记录
-     * @param shopId 店铺ID，用于筛选特定店铺的评价
-     * @return 评价列表，包含该店铺的所有评价信息
-     */
-    @Select("select * from evaluate where shop_id=#{shopId}")
+
+    // 查询店铺评价（带用户名）
+    @Select("SELECT e.*, u.name AS username FROM evaluate e " +
+            "LEFT JOIN `user` u ON e.user_id = u.id " +
+            "WHERE e.shop_id=#{shopId} ORDER BY e.create_time DESC")
     List<Evaluate> listByShopId(Long shopId);
-    /**
-     * 根据订单ID查询该订单的评价记录
-     * @param orderId 订单ID，用于筛选特定订单的评价
-     * @return 评价列表，包含该订单的所有评价信息
-     */
-    @Select("select * from evaluate where order_id=#{orderId}")
+
+    // 查询某个订单的所有评价（带用户名）
+    @Select("SELECT e.*, u.name AS username FROM evaluate e " +
+            "LEFT JOIN `user` u ON e.user_id = u.id " +
+            "WHERE e.order_id=#{orderId} ORDER BY e.create_time ASC")
     List<Evaluate> listByOrderId(Long orderId);
+
+    // 查询某个用户对某个订单的评价
+    @Select("SELECT e.*, u.name AS username FROM evaluate e " +
+            "LEFT JOIN `user` u ON e.user_id = u.id " +
+            "WHERE e.order_id=#{orderId} AND e.user_id=#{userId} ORDER BY e.create_time ASC")
+    List<Evaluate> listByOrderAndUser(@Param("orderId") Long orderId, @Param("userId") Long userId);
+
+    // 检查某个订单是否有首次评价
+    @Select("SELECT COUNT(*) FROM evaluate WHERE order_id=#{orderId} AND user_id=#{userId} AND type=1")
+    int countFirstEvaluate(@Param("orderId") Long orderId, @Param("userId") Long userId);
+
+    // 检查某个订单是否有任何评价
+    @Select("SELECT COUNT(*) FROM evaluate WHERE order_id=#{orderId} AND user_id=#{userId}")
+    int countByOrderAndUser(@Param("orderId") Long orderId, @Param("userId") Long userId);
+
+    // 根据ID查询评价
+    @Select("SELECT * FROM evaluate WHERE id=#{id}")
+    Evaluate getById(@Param("id") Long id);
+
+    //删除评价
+    @Delete("DELETE FROM evaluate WHERE id=#{id} AND user_id=#{userId}")
+    int deleteById(@Param("id") Long id, @Param("userId") Long userId);
 }

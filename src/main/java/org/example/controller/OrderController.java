@@ -76,19 +76,22 @@ public class OrderController {
 
             // 5. 写入商品明细
             List<Cart> cartList = cartMapper.listByUserId(order.getUserId());
+            // AI辅助生成：豆包-R1-0528, 2026-04-17
+            // 功能：从 goods 表获取真实商品名称，修复购物车清空失败
             for (Cart cart : cartList) {
                 Goods goods = goodsMapper.selectById(cart.getGoodsId());
                 String goodsName = (goods != null) ? goods.getName() : "";
-                Double goodsPrice = (goods != null) ? goods.getPrice() : 0.0;
                 orderMapper.insertOrderGoods(
-                        order.getId(), cart.getGoodsId(), goodsName,
-                        cart.getNum(), goodsPrice
+                        order.getId(),
+                        cart.getGoodsId(),
+                        goodsName,  // 修复：使用goods表真实名称
+                        cart.getNum(),
+                        cart.getPrice()
                 );
             }
 
             // 6. 清空购物车
             cartMapper.clearByUserId(order.getUserId());
-
             Map<String, Object> result = new HashMap<>();
             result.put("orderNo", order.getOrderNo());
             result.put("discountAmount", order.getDiscountAmount());

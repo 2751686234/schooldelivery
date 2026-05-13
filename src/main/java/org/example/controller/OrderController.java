@@ -11,9 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import javax.sql.DataSource;
 import javax.annotation.Resource;
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,7 +83,7 @@ public class OrderController {
                         cart.getGoodsId(),
                         goodsName,  // 修复：使用goods表真实名称
                         cart.getNum(),
-                        cart.getPrice()
+                        order.getFinalPrice()
                 );
             }
 

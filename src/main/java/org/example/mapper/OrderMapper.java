@@ -218,7 +218,7 @@ public interface OrderMapper {
             @Param("goodsId") Long goodsId,
             @Param("goodsName") String goodsName,
             @Param("num") Integer num,
-            @Param("price") Double price
+            @Param("price") BigDecimal price
     );
 
     /**

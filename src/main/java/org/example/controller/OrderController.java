@@ -88,6 +88,8 @@ public class OrderController {
             }
 
             // 6. 清空购物车
+
+
             cartMapper.clearByUserId(order.getUserId());
             Map<String, Object> result = new HashMap<>();
             result.put("orderNo", order.getOrderNo());
